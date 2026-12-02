@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>班级管理</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; color: var(--chalklee-text); background: var(--chalklee-surface); font: 13px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    button, input { color: inherit; font: inherit; }
+    button { border: 0; background: transparent; cursor: pointer; }
+    button:disabled, input:disabled { cursor: default; opacity: .5; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--chalklee-accent); outline-offset: 2px; }
+    main { width: min(100%, 900px); margin: 0 auto; padding: 24px 24px 80px; }
+    .title { display: flex; align-items: baseline; gap: 8px; margin-bottom: 16px; padding: 0 4px; }
+    .title h1 { margin: 0; font-size: 20px; font-weight: 600; line-height: 28px; }
+    .title span { margin-left: auto; color: var(--chalklee-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .course-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .course-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+    .course-chip, .new-course { height: 28px; padding: 0 12px; border: 0.5px solid var(--chalklee-border); border-radius: 14px; background: var(--chalklee-background); color: var(--chalklee-text); font-size: 13px; white-space: nowrap; }
+    .course-chip:hover, .new-course:hover { background-image: linear-gradient(var(--chalklee-hover), var(--chalklee-hover)); }
+    .course-chip[aria-pressed="true"] { border-color: var(--chalklee-accent); color: var(--chalklee-on-accent); background: var(--chalklee-accent); }
+    .new-course { border-style: dashed; color: var(--chalklee-accent); background: transparent; }
+    .inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; padding: 10px; border: 0.5px solid var(--chalklee-border); border-radius: 10px; background: var(--chalklee-background); }
+    .inline-form input { flex: 1; min-width: 160px; height: 30px; padding: 0 8px; border: 0.5px solid var(--chalklee-border); border-radius: 6px; outline: 0; background: var(--chalklee-surface); font-size: 13px; }
+    .inline-form input::placeholder { color: var(--chalklee-muted); }
+    .inline-form input:focus { border-color: var(--chalklee-accent); }
+    .inline-form button { flex: none; height: 30px; padding: 0 12px; border-radius: 6px; font-size: 12px; }
+    .primary { color: var(--chalklee-on-accent); background: var(--chalklee-accent); font-weight: 500; }
+    .ghost { color: var(--chalklee-muted); }
+    .ghost:hover { color: var(--chalklee-text); background: var(--chalklee-hover); }
+    .message { margin: 8px 4px 0; color: var(--chalklee-muted); font-size: 12px; line-height: 18px; }
+    .message:empty { display: none; }
+    .view-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; }
+    .tabs { display: inline-grid; grid-template-columns: 1fr 1fr; width: 180px; height: 30px; padding: 2px; border-radius: 8px; background: var(--chalklee-hover); }
+    .tabs button { border-radius: 6px; color: var(--chalklee-muted); font-size: 13px; }
+    .tabs button[aria-selected="true"] { color: var(--chalklee-text); background: var(--chalklee-surface); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+    .course-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; color: var(--chalklee-muted); font-size: 12px; }
+    .course-actions button { padding: 2px 4px; border-radius: 4px; color: var(--chalklee-muted); font-size: 12px; }
+    .course-actions button:hover { color: var(--chalklee-text); background: var(--chalklee-hover); }
+    .course-actions .danger:hover { color: var(--chalklee-danger); }
+    .stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 20px; margin: 16px 0 4px; }
+    .stat { display: flex; align-items: baseline; gap: 5px; }
+    .stat strong { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .stat span { color: var(--chalklee-muted); font-size: 12px; }
+    .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0; }
+    .filter { height: 28px; padding: 0 10px; border: 0.5px solid var(--chalklee-border); border-radius: 14px; color: var(--chalklee-muted); background: var(--chalklee-background); font-size: 12px; }
+    .filter:hover { color: var(--chalklee-text); background-image: linear-gradient(var(--chalklee-hover), var(--chalklee-hover)); }
+    .filter[aria-pressed="true"] { border-color: var(--chalklee-accent); color: var(--chalklee-on-accent); background: var(--chalklee-accent); }
+    .export { height: 28px; margin-left: auto; padding: 0 8px; border-radius: 6px; color: var(--chalklee-accent); font-size: 12px; }
+    .export:hover { background: var(--chalklee-hover); }
+    .table-wrap { overflow-x: auto; border: 0.5px solid var(--chalklee-border); border-radius: 10px; }
+    table { width: 100%; min-width: 520px; border-collapse: collapse; }
+    th { height: 34px; padding: 0 6px; color: var(--chalklee-muted); background: var(--chalklee-background); font-size: 11px; font-weight: 500; text-align: center; white-space: nowrap; }
+    th:first-child { padding-left: 12px; text-align: left; }
+    th:last-child { width: 36px; }
+    td { height: 44px; padding: 0 6px; border-top: 0.5px solid var(--chalklee-border); text-align: center; }
+    td:first-child { padding-left: 10px; text-align: left; }
+    tbody tr:hover { background: var(--chalklee-hover); }
+    .student-name { width: 100%; min-width: 90px; height: 30px; padding: 0 4px; border: 0; border-radius: 4px; outline: 0; background: transparent; font-size: 13px; text-overflow: ellipsis; }
+    .student-name:focus { background: var(--chalklee-surface); box-shadow: inset 0 -1px var(--chalklee-accent); }
+    .flag { display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 1px solid var(--chalklee-muted); border-radius: 50%; color: transparent; }
+    .flag:hover { border-color: var(--chalklee-accent); color: var(--chalklee-accent); }
+    .flag[aria-pressed="true"] { border-color: var(--chalklee-accent); color: var(--chalklee-on-accent); background: var(--chalklee-accent); }
+    .flag[aria-pressed="true"]:hover { color: var(--chalklee-on-accent); }
+    .money { display: inline-flex; align-items: center; gap: 2px; color: var(--chalklee-muted); font-variant-numeric: tabular-nums; }
+    .money input { width: 66px; height: 28px; padding: 0 4px; border: 0; border-radius: 4px; outline: 0; background: transparent; text-align: right; font-size: 13px; }
+    .money input:focus { background: var(--chalklee-surface); box-shadow: inset 0 -1px var(--chalklee-accent); }
+    .money input::-webkit-outer-spin-button, .money input::-webkit-inner-spin-button { margin: 0; -webkit-appearance: none; }
+    .row-remove { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border-radius: 6px; color: var(--chalklee-muted); opacity: 0; }
+    tr:hover .row-remove, .row-remove:focus-visible, .student-list li:hover .row-remove, .student-list li:focus-within .row-remove { opacity: 1; }
+    .row-remove:hover { color: var(--chalklee-text); background: var(--chalklee-hover); }
+    .empty { padding: 44px 16px; color: var(--chalklee-muted); text-align: center; font-size: 13px; }
+    .add-student { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+    .add-student input { flex: 1; min-width: 0; height: 32px; padding: 0 10px; border: 0.5px solid var(--chalklee-border); border-radius: 6px; outline: 0; background: var(--chalklee-surface); }
+    .add-student input::placeholder { color: var(--chalklee-muted); }
+    .add-student input:focus { border-color: var(--chalklee-accent); }
+    .add-student button { flex: none; height: 32px; padding: 0 12px; border-radius: 6px; color: var(--chalklee-accent); font-size: 12px; }
+    .add-student button:hover { background: var(--chalklee-hover); }
+    .session-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; }
+    .session-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+    .session-item { display: inline-flex; align-items: center; }
+    .session-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; max-width: 220px; padding: 0 10px; border: 0.5px solid var(--chalklee-border); border-radius: 14px; background: var(--chalklee-background); font-size: 12px; }
+    .session-chip:hover { background-image: linear-gradient(var(--chalklee-hover), var(--chalklee-hover)); }
+    .session-chip[aria-pressed="true"] { border-color: var(--chalklee-accent); background: var(--chalklee-selection); }
+    .session-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .session-count { flex: none; color: var(--chalklee-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .session-remove { display: grid; place-items: center; width: 18px; height: 18px; margin-left: -2px; padding: 0; border-radius: 4px; color: var(--chalklee-muted); opacity: 0; font-size: 14px; line-height: 18px; }
+    .session-item:hover .session-remove, .session-chip[aria-pressed="true"] + .session-remove, .session-remove:focus-visible { opacity: 1; }
+    .session-remove:hover { color: var(--chalklee-danger); background: var(--chalklee-hover); }
+    .new-session { height: 28px; padding: 0 10px; border: 0.5px dashed var(--chalklee-border); border-radius: 14px; color: var(--chalklee-accent); font-size: 12px; }
+    .new-session:hover { background: var(--chalklee-hover); }
+    .homework-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+    .homework-head .stats { margin: 0; }
+    .homework-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+    .homework-actions .export { margin-left: 0; }
+    .progress { height: 6px; margin: 12px 0 8px; overflow: hidden; border-radius: 3px; background: var(--chalklee-hover); }
+    .progress span { display: block; height: 100%; border-radius: 3px; background: var(--chalklee-accent); transition: width .15s ease; }
+    .student-list { margin: 0; padding: 0; list-style: none; border-top: 0.5px solid var(--chalklee-border); }
+    .student-list li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 6px; border-bottom: 0.5px solid var(--chalklee-border); }
+    .student-list li:hover, .student-list li:focus-within { background: var(--chalklee-hover); }
+    .student-list .student-name { flex: 1; min-width: 0; width: auto; }
+    .student-list li.done .student-name { color: var(--chalklee-muted); text-decoration: line-through; }
+    .empty-course { display: grid; justify-items: center; gap: 8px; padding: 56px 16px; color: var(--chalklee-muted); text-align: center; }
+    .empty-course p { margin: 0; color: var(--chalklee-text); font-size: 15px; font-weight: 500; }
+    .empty-course span { font-size: 12px; }
+    .empty-course button { height: 32px; margin-top: 6px; padding: 0 14px; border-radius: 6px; }
+    .toast { position: fixed; left: 50%; bottom: 24px; z-index: 20; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); height: 36px; padding: 0 4px 0 14px; border: 0.5px solid var(--chalklee-border); border-radius: 10px; background: var(--chalklee-surface); box-shadow: 0 10px 28px rgb(0 0 0 / .16), 0 1px 3px rgb(0 0 0 / .08); transform: translateX(-50%); }
+    .toast span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .toast button { flex: none; height: 28px; padding: 0 10px; border-radius: 6px; color: var(--chalklee-accent); font-weight: 500; }
+    .toast button:hover { background: var(--chalklee-hover); }
+    @media (hover: none) { .row-remove, .session-remove { opacity: 1; } }
+    @media (max-width: 600px) {
+      main { padding: 16px 16px 72px; }
+      .title { margin-bottom: 12px; }
+      .view-head { gap: 8px; }
+      .course-actions { width: 100%; margin-left: 0; }
+      .stats { gap: 14px; }
+      .export { width: 100%; margin-left: 0; text-align: left; }
+      .homework-actions { width: 100%; margin-left: 0; }
+      .homework-actions .export { width: auto; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="title">
+      <h1>班级管理</h1>
+      <span id="summary">正在读取…</span>
+    </header>
+    <div class="course-bar">
+      <div class="course-chips" id="course-chips" role="group" aria-label="课程"></div>
+      <button class="new-course" id="new-course" type="button" disabled>+ 新课程</button>
+    </div>
+    <form class="inline-form" id="course-form" hidden>
+      <input id="course-name" type="text" maxlength="40" placeholder="课程名称，如 七年级数学" aria-label="课程名称" autocomplete="off">
+      <button class="ghost" id="course-cancel" type="button">取消</button>
+      <button class="primary" type="submit">创建</button>
+    </form>
+    <form class="inline-form" id="rename-form" hidden>
+      <input id="rename-name" type="text" maxlength="40" placeholder="课程名称" aria-label="新的课程名称" autocomplete="off">
+      <button class="ghost" id="rename-cancel" type="button">取消</button>
+      <button class="primary" type="submit">保存</button>
+    </form>
+    <div class="empty-course" id="no-course" hidden>
+      <p>还没有课程</p>
+      <span>先新建一门课程，再添加学生和讲次。</span>
+      <button class="primary" id="empty-new-course" type="button">新建课程</button>
+    </div>
+    <p class="message" id="message" role="status"></p>
+    <div id="workspace" hidden>
+      <div class="view-head">
+        <div class="tabs" role="tablist" aria-label="视图">
+          <button id="tab-booking" type="button" role="tab" aria-selected="true" aria-controls="booking-view">报名</button>
+          <button id="tab-homework" type="button" role="tab" aria-selected="false" aria-controls="homework-view">作业</button>
+        </div>
+        <div class="course-actions" id="course-actions">
+          <span id="course-count"></span>
+          <button id="rename-course" type="button">重命名</button>
+          <button class="danger" id="delete-course" type="button">删除课程</button>
+        </div>
+      </div>
+      <section id="booking-view" role="tabpanel" aria-labelledby="tab-booking">
+        <div class="stats" id="booking-stats"></div>
+        <div class="filters" id="booking-filters">
+          <button class="filter" type="button" data-filter="all" aria-pressed="true">全部</button>
+          <button class="filter" type="button" data-filter="unreplied" aria-pressed="false">未回复</button>
+          <button class="filter" type="button" data-filter="unconfirmed" aria-pressed="false">未确定</button>
+          <button class="filter" type="button" data-filter="unpaid" aria-pressed="false">未缴费</button>
+          <button class="export" id="export-booking" type="button">导出报名表</button>
+        </div>
+        <div class="table-wrap" id="booking-table-wrap">
+          <table id="booking-table">
+            <thead>
+              <tr>
+                <th>姓名</th>
+                <th>已通知</th>
+                <th>已回复</th>
+                <th>已确定</th>
+                <th>已缴费</th>
+                <th>金额</th>
+                <th aria-label="操作"></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="empty" id="booking-empty" hidden></p>
+        <form class="add-student" id="booking-add-form">
+          <input id="booking-name" type="text" maxlength="20" placeholder="添加学生姓名" aria-label="添加学生姓名" autocomplete="off">
+          <button type="submit">添加学生</button>
+        </form>
+      </section>
+      <section id="homework-view" role="tabpanel" aria-labelledby="tab-homework" hidden>
+        <div class="session-bar">
+          <div class="session-chips" id="session-chips" role="group" aria-label="讲次"></div>
+          <button class="new-session" id="add-session" type="button">+ 讲次</button>
+        </div>
+        <form class="inline-form" id="session-form" hidden>
+          <input id="session-label" type="text" maxlength="20" placeholder="讲次名称，如 第1讲 或 10月8日" aria-label="讲次名称" autocomplete="off">
+          <button class="ghost" id="session-cancel" type="button">取消</button>
+          <button class="primary" type="submit">添加</button>
+        </form>
+        <div class="homework-head">
+          <div class="stats" id="homework-stats"></div>
+          <div class="homework-actions">
+            <button class="filter" id="toggle-unfinished" type="button" aria-pressed="false">只看未完成</button>
+            <button class="export" id="export-homework" type="button">导出未完成名单</button>
+          </div>
+        </div>
+        <div class="progress" id="progress" role="progressbar" aria-label="作业完成进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progress-bar"></span></div>
+        <ul class="student-list" id="homework-list"></ul>
+        <p class="empty" id="homework-empty" hidden></p>
+        <form class="add-student" id="homework-add-form">
+          <input id="homework-name" type="text" maxlength="20" placeholder="添加学生姓名" aria-label="添加学生姓名" autocomplete="off">
+          <button type="submit">添加学生</button>
+        </form>
+      </section>
+    </div>
+  </main>
+  <div class="toast" id="toast" role="status" hidden><span id="toast-text"></span><button id="undo" type="button">撤销</button></div>
+  <script>
+    const $ = id => document.getElementById(id);
+    const CHECK = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+    const TRASH = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
+    const FLAGS = [
+      { key: "notified", label: "已通知" },
+      { key: "replied", label: "已回复" },
+      { key: "confirmed", label: "已确定" },
+      { key: "paid", label: "已缴费" }
+    ];
+    const FILTER_LABELS = { all: "全部", unreplied: "未回复", unconfirmed: "未确定", unpaid: "未缴费" };
+    const UNDO_MS = 6000;
+    const element = (tag, className, textContent = "") => Object.assign(document.createElement(tag), { className, textContent });
+    let classes = [];
+    let currentId = null;
+    let sessionId = null;
+    let view = "booking";
+    let filter = "all";
+    let filterUnfinished = false;
+    let loaded = false;
+    let undoState = null;
+    let undoTimer = null;
+
+    const say = text => { $("message").textContent = text; };
+    const failed = error => say(error.message);
+    const currentCourse = () => classes.find(course => course.id === currentId) ?? null;
+    const ensureSelection = () => { if (!classes.some(course => course.id === currentId)) currentId = classes[0]?.id ?? null; };
+    const ensureSession = course => {
+      if (!course) return null;
+      if (!course.sessions.some(session => session.id === sessionId)) sessionId = course.sessions[0]?.id ?? null;
+      return course.sessions.find(session => session.id === sessionId) ?? null;
+    };
+    const formatNumber = value => Math.round(Number(value) * 100) / 100;
+    const stat = (label, value) => {
+      const box = element("div", "stat");
+      box.append(element("strong", "", String(value)), element("span", "", label));
+      return box;
+    };
+    const safeName = value => value.replace(/[\\/:*?"<>|]/g, "_").replace(/\s+/g, " ").trim().slice(0, 60) || "名单";
+    const csv = rows => {
+      const cell = value => {
+        const text = String(value ?? "");
+        return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+      };
+      return rows.map(row => row.map(cell).join(",")).join("\r\n");
+    };
+    const persist = () => chalklee.storage.set("classes", classes).then(() => say(""), failed);
+    const save = () => { dismissUndo(); return persist(); };
+
+    function offerUndo(message, before) {
+      undoState = before;
+      $("toast-text").textContent = message;
+      $("toast").hidden = false;
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(dismissUndo, UNDO_MS);
+    }
+
+    function dismissUndo() {
+      undoState = null;
+      clearTimeout(undoTimer);
+      $("toast").hidden = true;
+    }
+
+    function undo() {
+      const state = undoState;
+      if (!state) return;
+      classes = state.classes;
+      currentId = state.courseId;
+      sessionId = state.sessionId;
+      dismissUndo();
+      render();
+      void persist();
+    }
+
+    function changeAll(change) {
+      const before = { classes: structuredClone(classes), courseId: currentId, sessionId };
+      const message = change();
+      if (!message) return;
+      render();
+      void persist();
+      offerUndo(message, before);
+    }
+
+    function matchesFilter(student) {
+      if (filter === "unreplied") return !student.replied;
+      if (filter === "unconfirmed") return !student.confirmed;
+      if (filter === "unpaid") return !student.paid;
+      return true;
+    }
+
+    function countDone(course, id) {
+      const map = course.homework[id];
+      return map ? course.students.filter(student => map[student.id]).length : 0;
+    }
+
+    function renderSummary() {
+      const students = classes.reduce((total, course) => total + course.students.length, 0);
+      $("summary").textContent = classes.length ? `${classes.length} 门课程 · ${students} 名学生` : "";
+    }
+
+    function renderCourseChips() {
+      $("course-chips").replaceChildren(...classes.map(course => {
+        const chip = element("button", "course-chip", course.name);
+        chip.type = "button";
+        chip.setAttribute("aria-pressed", String(course.id === currentId));
+        chip.addEventListener("click", () => selectCourse(course.id));
+        return chip;
+      }));
+    }
+
+    function renderBookingStats(course) {
+      const total = course.students.length;
+      const confirmed = course.students.filter(student => student.confirmed).length;
+      const paid = course.students.filter(student => student.paid).length;
+      const money = course.students.filter(student => student.paid).reduce((sum, student) => sum + (Number(student.amount) || 0), 0);
+      $("booking-stats").replaceChildren(
+        stat("报名", total),
+        stat("已确定", confirmed),
+        stat("已缴费", paid),
+        stat("已收", `¥${formatNumber(money).toLocaleString("zh-CN", { maximumFractionDigits: 2 })}`)
+      );
+    }
+
+    function renderFilterCounts(course) {
+      const counts = {
+        all: course.students.length,
+        unreplied: course.students.filter(student => !student.replied).length,
+        unconfirmed: course.students.filter(student => !student.confirmed).length,
+        unpaid: course.students.filter(student => !student.paid).length
+      };
+      for (const button of document.querySelectorAll("#booking-filters .filter")) {
+        button.textContent = `${FILTER_LABELS[button.dataset.filter]} ${counts[button.dataset.filter]}`;
+      }
+    }
+
+    function nameInput(course, student) {
+      const input = element("input", "student-name");
+      input.type = "text";
+      input.value = student.name;
+      input.maxLength = 20;
+      input.autocomplete = "off";
+      input.setAttribute("aria-label", "学生姓名");
+      let cancelled = false;
+      input.addEventListener("focus", () => { cancelled = false; });
+      input.addEventListener("keydown", event => {
+        if (event.key === "Enter") { event.preventDefault(); input.blur(); }
+        if (event.key === "Escape") { event.preventDefault(); cancelled = true; input.value = student.name; input.blur(); }
+      });
+      input.addEventListener("change", () => {
+        if (cancelled) return;
+        const name = input.value.trim().slice(0, 20);
+        if (!name) { input.value = student.name; say("姓名不能为空"); return; }
+        if (course.students.some(other => other.id !== student.id && other.name.toLowerCase() === name.toLowerCase())) {
+          input.value = student.name;
+          say("这门课已有同名学生");
+          return;
+        }
+        if (name !== student.name) {
+          student.name = name;
+          say("");
+          render();
+          void save();
+        }
+      });
+      return input;
+    }
+
+    function flagButton(course, student, flag) {
+      const button = element("button", "flag");
+      button.type = "button";
+      button.dataset.flag = flag.key;
+      button.innerHTML = CHECK;
+      const sync = () => {
+        const on = Boolean(student[flag.key]);
+        button.setAttribute("aria-pressed", String(on));
+        button.title = `${on ? "取消" : "标记"}${flag.label}`;
+        button.setAttribute("aria-label", `${student.name}：${on ? "取消" : "标记"}${flag.label}`);
+      };
+      sync();
+      button.addEventListener("click", () => {
+        student[flag.key] = !student[flag.key];
+        sync();
+        renderBookingStats(course);
+        renderFilterCounts(course);
+        void save();
+        if (filter !== "all" && !matchesFilter(student)) {
+          render();
+          document.querySelector(`#booking-filters .filter[data-filter="${filter}"]`)?.focus();
+        } else {
+          const row = [...document.querySelectorAll("#booking-table tbody tr")].find(item => item.dataset.student === student.id);
+          row?.querySelector(`.flag[data-flag="${flag.key}"]`)?.focus();
+        }
+      });
+      return button;
+    }
+
+    function amountInput(course, student) {
+      const wrap = element("label", "money");
+      wrap.append(element("span", "", "¥"));
+      const input = document.createElement("input");
+      input.type = "number";
+      input.min = "0";
+      input.step = "0.01";
+      input.inputMode = "decimal";
+      input.value = student.amount ?? "";
+      input.setAttribute("aria-label", `${student.name}的金额`);
+      input.addEventListener("change", () => {
+        const raw = input.value.trim();
+        if (!raw) {
+          student.amount = null;
+          input.value = "";
+          say("");
+          renderBookingStats(course);
+          void save();
+          return;
+        }
+        const value = Number(raw);
+        if (!Number.isFinite(value) || value < 0) {
+          input.value = student.amount ?? "";
+          say("金额需要是 0 或正数");
+          return;
+        }
+        student.amount = Math.round(value * 100) / 100;
+        input.value = student.amount;
+        say("");
+        renderBookingStats(course);
+        void save();
+      });
+      wrap.append(input);
+      return wrap;
+    }
+
+    function removeButton(course, student) {
+      const button = element("button", "row-remove");
+      button.type = "button";
+      button.innerHTML = TRASH;
+      button.title = "删除学生";
+      button.setAttribute("aria-label", `删除学生“${student.name}”`);
+      button.addEventListener("click", () => deleteStudent(course, student));
+      return button;
+    }
+
+    function bookingRow(course, student) {
+      const row = document.createElement("tr");
+      row.dataset.student = student.id;
+      const nameCell = document.createElement("td");
+      nameCell.append(nameInput(course, student));
+      row.append(nameCell);
+      for (const flag of FLAGS) {
+        const cell = document.createElement("td");
+        cell.append(flagButton(course, student, flag));
+        row.append(cell);
+      }
+      const amountCell = document.createElement("td");
+      amountCell.append(amountInput(course, student));
+      row.append(amountCell);
+      const removeCell = document.createElement("td");
+      removeCell.append(removeButton(course, student));
+      row.append(removeCell);
+      return row;
+    }
+
+    function renderBooking(course) {
+      renderBookingStats(course);
+      for (const button of document.querySelectorAll("#booking-filters .filter")) {
+        button.setAttribute("aria-pressed", String(filter === button.dataset.filter));
+      }
+      renderFilterCounts(course);
+      const visible = course.students.filter(matchesFilter);
+      $("booking-table").querySelector("tbody").replaceChildren(...visible.map(student => bookingRow(course, student)));
+      $("booking-table-wrap").hidden = visible.length === 0;
+      $("booking-empty").hidden = visible.length > 0;
+      $("booking-empty").textContent = course.students.length === 0 ? "还没有学生，先在下方添加" : "没有符合条件的学生";
+    }
+
+    function sessionRemove(course, session) {
+      const button = element("button", "session-remove", "×");
+      button.type = "button";
+      button.title = "删除讲次";
+      button.setAttribute("aria-label", `删除讲次“${session.label}”`);
+      button.addEventListener("click", event => { event.stopPropagation(); deleteSession(course, session); });
+      return button;
+    }
+
+    function renderSessionChips(course) {
+      const total = course.students.length;
+      $("session-chips").replaceChildren(...course.sessions.map(session => {
+        const item = element("div", "session-item");
+        const chip = element("button", "session-chip");
+        chip.type = "button";
+        chip.setAttribute("aria-pressed", String(session.id === sessionId));
+        chip.append(element("span", "session-label", session.label), element("span", "session-count", `${countDone(course, session.id)}/${total}`));
+        chip.addEventListener("click", () => { sessionId = session.id; render(); });
+        item.append(chip, sessionRemove(course, session));
+        return item;
+      }));
+    }
+
+    function homeworkRow(course, session, student, map) {
+      const done = Boolean(map[student.id]);
+      const line = element("li", `student${done ? " done" : ""}`);
+      line.dataset.id = student.id;
+      const check = element("button", "flag");
+      check.type = "button";
+      check.innerHTML = CHECK;
+      check.setAttribute("aria-pressed", String(done));
+      check.title = done ? "标记为未完成" : "标记为已完成";
+      check.setAttribute("aria-label", `${student.name}：${done ? "取消完成" : "标记完成"}`);
+      check.addEventListener("click", () => {
+        const position = [...$("homework-list").children].findIndex(row => row.dataset.id === student.id);
+        if (map[student.id]) delete map[student.id];
+        else map[student.id] = true;
+        render();
+        const rows = [...$("homework-list").children];
+        rows[Math.min(position, rows.length - 1)]?.querySelector(".flag")?.focus();
+        void save();
+      });
+      line.append(check, nameInput(course, student), removeButton(course, student));
+      return line;
+    }
+
+    function renderHomework(course) {
+      const session = ensureSession(course);
+      renderSessionChips(course);
+      $("toggle-unfinished").setAttribute("aria-pressed", String(filterUnfinished));
+      $("toggle-unfinished").textContent = filterUnfinished ? "显示全部" : "只看未完成";
+      if (!session) {
+        $("homework-stats").replaceChildren();
+        $("progress").hidden = true;
+        $("homework-list").hidden = true;
+        $("homework-empty").hidden = false;
+        $("homework-empty").textContent = "还没有讲次，先点“+ 讲次”添加";
+        return;
+      }
+      const map = course.homework[session.id] ?? (course.homework[session.id] = {});
+      const total = course.students.length;
+      const doneCount = course.students.filter(student => map[student.id]).length;
+      const percent = total ? Math.round(doneCount / total * 100) : 0;
+      $("homework-stats").replaceChildren(stat("已完成", `${doneCount}/${total}`), stat("完成率", `${percent}%`));
+      $("progress").hidden = total === 0;
+      $("progress").setAttribute("aria-valuenow", String(percent));
+      $("progress-bar").style.width = `${percent}%`;
+      const visible = filterUnfinished ? course.students.filter(student => !map[student.id]) : course.students;
+      $("homework-list").replaceChildren(...visible.map(student => homeworkRow(course, session, student, map)));
+      $("homework-list").hidden = visible.length === 0;
+      $("homework-empty").hidden = visible.length > 0;
+      $("homework-empty").textContent = total === 0 ? "还没有学生，先在下方添加" : "这个讲次都完成了";
+    }
+
+    function render() {
+      if (!loaded) {
+        $("summary").textContent = "正在读取…";
+        $("no-course").hidden = true;
+        $("workspace").hidden = true;
+        $("course-chips").replaceChildren();
+        return;
+      }
+      ensureSelection();
+      const course = currentCourse();
+      renderSummary();
+      renderCourseChips();
+      $("no-course").hidden = Boolean(course);
+      $("workspace").hidden = !course;
+      $("tab-booking").setAttribute("aria-selected", String(view === "booking"));
+      $("tab-homework").setAttribute("aria-selected", String(view === "homework"));
+      if (!course) {
+        $("course-count").textContent = "";
+        return;
+      }
+      ensureSession(course);
+      $("course-count").textContent = `${course.students.length} 名学生`;
+      $("booking-view").hidden = view !== "booking";
+      $("homework-view").hidden = view !== "homework";
+      if (view === "booking") renderBooking(course);
+      else renderHomework(course);
+    }
+
+    function selectCourse(id) {
+      if (id === currentId) return;
+      currentId = id;
+      sessionId = null;
+      filter = "all";
+      filterUnfinished = false;
+      $("rename-form").hidden = true;
+      say("");
+      render();
+    }
+
+    function selectView(next) {
+      view = next;
+      say("");
+      render();
+    }
+
+    function openCourseForm() {
+      $("rename-form").hidden = true;
+      $("course-form").hidden = false;
+      $("course-name").value = "";
+      $("course-name").focus();
+    }
+
+    function openRenameForm() {
+      const course = currentCourse();
+      if (!course) return;
+      $("course-form").hidden = true;
+      $("rename-form").hidden = false;
+      $("rename-name").value = course.name;
+      $("rename-name").focus();
+    }
+
+    function openSessionForm(course) {
+      $("session-form").hidden = false;
+      $("session-label").value = `第${course.sessions.length + 1}讲`;
+      $("session-label").focus();
+      $("session-label").select?.();
+    }
+
+    function addStudent(course, input) {
+      const name = input.value.trim().slice(0, 20);
+      if (!name) { say("请填写学生姓名"); input.focus(); return; }
+      if (course.students.some(student => student.name.toLowerCase() === name.toLowerCase())) {
+        say("这门课已有同名学生");
+        return;
+      }
+      course.students.push({ id: crypto.randomUUID(), name, notified: false, replied: false, confirmed: false, paid: false, amount: null });
+      input.value = "";
+      say("");
+      render();
+      void save();
+      input.focus();
+    }
+
+    function deleteStudent(course, student) {
+      changeAll(() => {
+        course.students = course.students.filter(item => item.id !== student.id);
+        for (const record of Object.values(course.homework)) delete record[student.id];
+        return `已删除学生“${student.name}”`;
+      });
+    }
+
+    function addSession(course, input) {
+      const label = (input.value.trim() || `第${course.sessions.length + 1}讲`).slice(0, 20);
+      if (course.sessions.some(session => session.label.toLowerCase() === label.toLowerCase())) {
+        say("这门课已有同名讲次");
+        return;
+      }
+      const session = { id: crypto.randomUUID(), label };
+      course.sessions.push(session);
+      sessionId = session.id;
+      course.homework[session.id] = {};
+      input.value = "";
+      $("session-form").hidden = true;
+      say("");
+      render();
+      void save();
+      document.querySelector(".session-chip[aria-pressed='true']")?.focus();
+    }
+
+    function deleteSession(course, session) {
+      changeAll(() => {
+        course.sessions = course.sessions.filter(item => item.id !== session.id);
+        delete course.homework[session.id];
+        if (sessionId === session.id) sessionId = course.sessions[0]?.id ?? null;
+        return `已删除讲次“${session.label}”`;
+      });
+    }
+
+    function deleteCourse() {
+      const course = currentCourse();
+      if (!course) return;
+      $("course-form").hidden = true;
+      $("rename-form").hidden = true;
+      changeAll(() => {
+        classes = classes.filter(item => item.id !== course.id);
+        if (currentId === course.id) currentId = classes[0]?.id ?? null;
+        sessionId = null;
+        filter = "all";
+        filterUnfinished = false;
+        return `已删除课程“${course.name}”`;
+      });
+    }
+
+    function exportBooking(course) {
+      if (!course.students.length) { say("还没有学生可以导出"); return; }
+      const rows = [["姓名", "已通知", "已回复", "已确定", "已缴费", "金额"]];
+      for (const student of course.students) {
+        rows.push([student.name, student.notified ? "是" : "否", student.replied ? "是" : "否", student.confirmed ? "是" : "否", student.paid ? "是" : "否", student.amount ?? ""]);
+      }
+      const name = `${safeName(course.name)}-报名表.csv`;
+      chalklee.files.save(name, csv(rows)).then(ok => { if (ok) say(`已导出 ${name}`); }, failed);
+    }
+
+    function exportHomework(course) {
+      const session = ensureSession(course);
+      if (!session) { say("先添加一个讲次"); return; }
+      const map = course.homework[session.id] ?? {};
+      const unfinished = course.students.filter(student => !map[student.id]);
+      if (!unfinished.length) { say("这个讲次没有未完成的学生"); return; }
+      const rows = [["姓名"], ...unfinished.map(student => [student.name])];
+      const name = `${safeName(course.name)}-${safeName(session.label)}-未完成.csv`;
+      chalklee.files.save(name, csv(rows)).then(ok => { if (ok) say(`已导出 ${name}`); }, failed);
+    }
+
+    $("new-course").addEventListener("click", () => {
+      if ($("course-form").hidden) openCourseForm();
+      else $("course-name").focus();
+    });
+    $("empty-new-course").addEventListener("click", openCourseForm);
+    $("course-cancel").addEventListener("click", () => { $("course-form").hidden = true; say(""); });
+    $("course-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const name = $("course-name").value.trim();
+      if (!name) { say("请填写课程名称"); $("course-name").focus(); return; }
+      if (classes.some(course => course.name.toLowerCase() === name.toLowerCase())) {
+        say("已有同名课程");
+        $("course-name").focus();
+        return;
+      }
+      const course = { id: crypto.randomUUID(), name: name.slice(0, 40), students: [], sessions: [], homework: {} };
+      classes.push(course);
+      currentId = course.id;
+      sessionId = null;
+      filter = "all";
+      filterUnfinished = false;
+      $("course-form").hidden = true;
+      say("");
+      render();
+      void save();
+      if (view === "booking") $("booking-name").focus();
+      else $("add-session").focus();
+    });
+    $("rename-course").addEventListener("click", openRenameForm);
+    $("rename-cancel").addEventListener("click", () => { $("rename-form").hidden = true; say(""); });
+    $("rename-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const course = currentCourse();
+      if (!course) return;
+      const name = $("rename-name").value.trim();
+      if (!name) { say("请填写课程名称"); $("rename-name").focus(); return; }
+      if (classes.some(other => other.id !== course.id && other.name.toLowerCase() === name.toLowerCase())) {
+        say("已有同名课程");
+        $("rename-name").focus();
+        return;
+      }
+      course.name = name.slice(0, 40);
+      $("rename-form").hidden = true;
+      say("");
+      render();
+      void save();
+    });
+    $("delete-course").addEventListener("click", deleteCourse);
+    $("tab-booking").addEventListener("click", () => selectView("booking"));
+    $("tab-homework").addEventListener("click", () => selectView("homework"));
+    for (const button of document.querySelectorAll("#booking-filters .filter")) {
+      button.addEventListener("click", () => { filter = button.dataset.filter; render(); });
+    }
+    $("export-booking").addEventListener("click", () => { const course = currentCourse(); if (course) exportBooking(course); });
+    $("export-homework").addEventListener("click", () => { const course = currentCourse(); if (course) exportHomework(course); });
+    $("toggle-unfinished").addEventListener("click", () => { filterUnfinished = !filterUnfinished; render(); });
+    $("add-session").addEventListener("click", () => {
+      const course = currentCourse();
+      if (!course) return;
+      if ($("session-form").hidden) openSessionForm(course);
+      else $("session-label").focus();
+    });
+    $("session-cancel").addEventListener("click", () => { $("session-form").hidden = true; say(""); });
+    $("session-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const course = currentCourse();
+      if (!course) return;
+      addSession(course, $("session-label"));
+    });
+    for (const [formId, inputId] of [["booking-add-form", "booking-name"], ["homework-add-form", "homework-name"]]) {
+      $(formId).addEventListener("submit", event => {
+        event.preventDefault();
+        const course = currentCourse();
+        if (course) addStudent(course, $(inputId));
+      });
+    }
+    $("undo").addEventListener("click", undo);
+    document.addEventListener("keydown", event => {
+      if (!undoState || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.key.toLowerCase() !== "z") return;
+      const typing = document.activeElement?.tagName === "INPUT" && document.activeElement.value;
+      if (typing) return;
+      event.preventDefault();
+      undo();
+    });
+
+    render();
+    chalklee.storage.get("classes").then(saved => {
+      classes = Array.isArray(saved) ? saved.filter(course => course && typeof course.name === "string" && course.name.trim()).map(course => {
+        const students = (Array.isArray(course.students) ? course.students : []).filter(student => student && typeof student.name === "string" && student.name.trim()).map(student => {
+          const amount = student.amount === null || student.amount === undefined || student.amount === "" ? null : Number(student.amount);
+          return {
+            id: typeof student.id === "string" ? student.id : crypto.randomUUID(),
+            name: student.name.trim().slice(0, 20),
+            notified: Boolean(student.notified),
+            replied: Boolean(student.replied),
+            confirmed: Boolean(student.confirmed),
+            paid: Boolean(student.paid),
+            amount: Number.isFinite(amount) && amount >= 0 ? Math.round(amount * 100) / 100 : null
+          };
+        });
+        const sessions = (Array.isArray(course.sessions) ? course.sessions : []).filter(session => session && typeof session.label === "string" && session.label.trim()).map(session => ({
+          id: typeof session.id === "string" ? session.id : crypto.randomUUID(),
+          label: session.label.trim().slice(0, 20)
+        }));
+        const studentIds = new Set(students.map(student => student.id));
+        const sessionIds = new Set(sessions.map(session => session.id));
+        const homework = {};
+        if (course.homework && typeof course.homework === "object" && !Array.isArray(course.homework)) {
+          for (const [id, record] of Object.entries(course.homework)) {
+            if (!sessionIds.has(id) || !record || typeof record !== "object") continue;
+            const done = {};
+            for (const [studentId, value] of Object.entries(record)) if (studentIds.has(studentId) && value === true) done[studentId] = true;
+            homework[id] = done;
+          }
+        }
+        return {
+          id: typeof course.id === "string" ? course.id : crypto.randomUUID(),
+          name: course.name.trim().slice(0, 40),
+          students,
+          sessions,
+          homework
+        };
+      }) : [];
+      currentId = classes[0]?.id ?? null;
+      sessionId = null;
+      loaded = true;
+      $("new-course").disabled = false;
+      render();
+    }, error => {
+      failed(error);
+      loaded = true;
+      $("new-course").disabled = false;
+      render();
+    });
+  </script>
+</body>
+</html>

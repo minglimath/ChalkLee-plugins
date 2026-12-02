@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>备忘录</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { height: 100%; }
+    body { margin: 0; color: var(--chalklee-text); background: var(--chalklee-surface); font: 13px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    button, input { color: inherit; font: inherit; }
+    button { border: 0; background: transparent; cursor: pointer; }
+    button:disabled, input:disabled { cursor: default; opacity: .5; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--chalklee-accent); outline-offset: 2px; }
+    main { width: min(100%, 720px); margin: 0 auto; padding: 24px 24px 80px; }
+    .title { display: flex; align-items: baseline; gap: 8px; margin-bottom: 16px; padding: 0 4px; }
+    .title h1 { margin: 0; font-size: 20px; font-weight: 600; line-height: 28px; }
+    .title time { color: var(--chalklee-muted); font-size: 12px; }
+    .title span { margin-left: auto; color: var(--chalklee-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .composer { display: flex; align-items: center; gap: 8px; }
+    .composer input[type="text"] { flex: 1; min-width: 0; height: 32px; padding: 0 10px; border: 0.5px solid var(--chalklee-border); border-radius: 6px; outline: 0; background: var(--chalklee-surface); }
+    .composer input[type="text"]:focus { border-color: var(--chalklee-accent); }
+    .composer input::placeholder { color: var(--chalklee-muted); }
+    .at-field { flex: none; display: flex; align-items: center; }
+    .at-field input { width: 162px; height: 32px; padding: 0 8px; border: 0.5px solid var(--chalklee-border); border-radius: 6px; background: var(--chalklee-surface); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .at-field input:focus { border-color: var(--chalklee-accent); }
+    .add { flex: none; height: 32px; padding: 0 14px; border-radius: 6px; color: var(--chalklee-on-accent); background: var(--chalklee-accent); font-weight: 500; }
+    .message { margin: 8px 4px 0; color: var(--chalklee-muted); font-size: 12px; line-height: 18px; }
+    .message:empty { display: none; }
+    .group { margin-top: 20px; }
+    .group-head { display: flex; align-items: baseline; gap: 8px; height: 24px; padding: 0 4px; color: var(--chalklee-muted); font-size: 12px; }
+    .group-head h2 { margin: 0; color: var(--chalklee-text); font-size: 13px; font-weight: 600; }
+    .group-head .count { margin-left: auto; font-variant-numeric: tabular-nums; }
+    ul { margin: 0; padding: 0; list-style: none; }
+    li { display: flex; align-items: center; gap: 4px; min-height: 38px; padding: 0 4px 0 0; border-radius: 8px; }
+    li:hover, li:focus-within { background: var(--chalklee-hover); }
+    .pin { flex: none; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border-radius: 6px; color: var(--chalklee-muted); opacity: 0; }
+    li:hover .pin, li:focus-within .pin, .pin[aria-pressed="true"], .pin:focus-visible { opacity: 1; }
+    .pin:hover { color: var(--chalklee-text); background: var(--chalklee-hover); }
+    .pin[aria-pressed="true"] { color: var(--chalklee-accent); }
+    .pin[aria-pressed="true"] svg { fill: currentColor; }
+    .check { flex: none; display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 1px solid var(--chalklee-muted); border-radius: 50%; color: transparent; }
+    .check:hover { border-color: var(--chalklee-accent); color: var(--chalklee-accent); }
+    li.done .check { border-color: var(--chalklee-accent); color: var(--chalklee-on-accent); background: var(--chalklee-accent); }
+    .text { flex: 1; min-width: 0; height: 30px; padding: 0 4px; border: 0; outline: 0; background: transparent; text-overflow: ellipsis; }
+    .text:focus-visible { outline: 0; }
+    li.done .text { color: var(--chalklee-muted); }
+    .at { flex: none; width: 152px; height: 28px; padding: 0 4px; border: 0.5px solid transparent; border-radius: 6px; outline: 0; background: transparent; color: var(--chalklee-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .at:hover { border-color: var(--chalklee-border); }
+    .at:focus { border-color: var(--chalklee-accent); color: var(--chalklee-text); background: var(--chalklee-surface); }
+    .done-at { flex: none; padding: 0 6px; color: var(--chalklee-muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .remove { flex: none; display: grid; place-items: center; width: 0; height: 24px; margin-left: -4px; padding: 0; overflow: hidden; border-radius: 6px; color: var(--chalklee-muted); }
+    li:hover .remove, li:focus-within .remove { width: 24px; margin-left: 0; }
+    .remove:hover { color: var(--chalklee-text); background: var(--chalklee-hover); }
+    .empty { padding: 64px 16px; color: var(--chalklee-muted); text-align: center; }
+    .finished-bar { display: flex; align-items: center; gap: 6px; margin-top: 20px; padding-right: 4px; }
+    .finished { flex: 1; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 4px; border-radius: 6px; color: var(--chalklee-muted); font-size: 12px; text-align: left; }
+    .finished:hover { color: var(--chalklee-text); background: var(--chalklee-hover); }
+    .finished[aria-expanded="true"] svg { transform: rotate(90deg); }
+    .text-button { flex: none; height: 24px; margin-left: auto; padding: 0 6px; border-radius: 6px; color: var(--chalklee-muted); font-size: 12px; }
+    .text-button:hover { color: var(--chalklee-text); background: var(--chalklee-hover); }
+    .toast { position: fixed; left: 50%; bottom: 24px; z-index: 20; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); height: 36px; padding: 0 4px 0 14px; border: 0.5px solid var(--chalklee-border); border-radius: 10px; background: var(--chalklee-surface); box-shadow: 0 10px 28px rgb(0 0 0 / .16), 0 1px 3px rgb(0 0 0 / .08); transform: translateX(-50%); }
+    .toast span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .toast button { flex: none; height: 28px; padding: 0 10px; border-radius: 6px; color: var(--chalklee-accent); font-weight: 500; }
+    .toast button:hover { background: var(--chalklee-hover); }
+    @media (hover: none) { .pin { opacity: 1; } .remove { width: 24px; margin-left: 0; } }
+    @media (max-width: 560px) {
+      main { padding: 16px 16px 72px; }
+      .composer { flex-wrap: wrap; }
+      .composer input[type="text"] { flex-basis: 100%; }
+      .at-field { flex: 1; }
+      .at-field input { width: 100%; }
+      .at { width: 142px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="title">
+      <h1>备忘录</h1>
+      <time id="today"></time>
+      <span id="summary">正在读取…</span>
+    </header>
+    <form class="composer" id="form">
+      <input id="text" type="text" maxlength="500" placeholder="记点什么，如“周五收作业”" aria-label="备忘内容" autocomplete="off" disabled>
+      <label class="at-field" title="备忘时间">
+        <input id="at" type="datetime-local" aria-label="备忘时间" disabled>
+      </label>
+      <button class="add" id="add" type="submit" disabled>添加</button>
+    </form>
+    <p class="message" id="message" role="status"></p>
+    <div id="pinned"></div>
+    <div id="groups"></div>
+    <p class="empty" id="empty" hidden></p>
+    <div class="finished-bar" id="finished-bar" hidden>
+      <button class="finished" id="finished" type="button" aria-expanded="false">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        <span id="finished-count"></span>
+      </button>
+      <button class="text-button" id="clear-done" type="button" hidden>清除</button>
+    </div>
+    <ul id="done" aria-label="已完成" hidden></ul>
+  </main>
+  <div class="toast" id="toast" role="status" hidden><span id="toast-text"></span><button id="undo" type="button">撤销</button></div>
+  <script>
+    const $ = id => document.getElementById(id);
+    const CHECK = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+    const CROSS = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+    const PIN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.8V4h6v6.8l2 3.2H7l2-3.2Z"/></svg>';
+    const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
+    const UNDO_MS = 6000;
+    const pad = value => String(value).padStart(2, "0");
+    const dateKey = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    const parseKey = key => { const [year, month, day] = key.split("-").map(Number); return new Date(year, month - 1, day); };
+    const dayNumber = date => Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000);
+    const nowStamp = () => { const now = new Date(); return `${dateKey(now)}T${pad(now.getHours())}:${pad(now.getMinutes())}`; };
+    const validAt = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(value) && dateKey(parseKey(value.slice(0, 10))) === value.slice(0, 10);
+    const weekdayName = date => `周${WEEKDAYS[date.getDay()]}`;
+    const element = (tag, className, textContent = "") => Object.assign(document.createElement(tag), { className, textContent });
+    const todayText = () => { const now = new Date(); return `${now.getMonth() + 1} 月 ${now.getDate()} 日 ${weekdayName(now)}`; };
+    let memos = [];
+    let atTouched = false;
+    let undoMemos = null;
+    let undoTimer = null;
+
+    const say = text => { $("message").textContent = text; };
+    const failed = error => say(error.message);
+    const persist = () => chalklee.storage.set("memos", memos).then(() => say(""), failed);
+    const save = () => { dismissUndo(); return persist(); };
+
+    function dayLabel(key) {
+      const date = parseKey(key), days = dayNumber(date) - dayNumber(new Date());
+      if (days === 0) return "今天";
+      if (days === -1) return "昨天";
+      if (days === 1) return "明天";
+      const year = date.getFullYear() === new Date().getFullYear() ? "" : `${date.getFullYear()} 年 `;
+      return `${year}${date.getMonth() + 1} 月 ${date.getDate()} 日`;
+    }
+
+    function stampLabel(iso) {
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return "";
+      return `${date.getMonth() + 1} 月 ${date.getDate()} 日 ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    function offerUndo(message, before) {
+      undoMemos = before;
+      $("toast-text").textContent = message;
+      $("toast").hidden = false;
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(dismissUndo, UNDO_MS);
+    }
+
+    function dismissUndo() {
+      undoMemos = null;
+      clearTimeout(undoTimer);
+      $("toast").hidden = true;
+    }
+
+    function undo() {
+      if (!undoMemos) return;
+      memos = undoMemos;
+      render();
+      void persist();
+    }
+
+    function changeAll(change) {
+      const before = structuredClone(memos);
+      const message = change();
+      if (!message) return;
+      render();
+      void persist();
+      offerUndo(message, before);
+    }
+
+    function toggleDone(id, done) {
+      const memo = memos.find(item => item.id === id);
+      if (!memo) return;
+      memo.done = done;
+      memo.doneAt = done ? new Date().toISOString() : null;
+      render();
+      void save();
+    }
+
+    function togglePin(id) {
+      const memo = memos.find(item => item.id === id);
+      if (!memo) return;
+      memo.pinned = !memo.pinned;
+      render();
+      void save();
+    }
+
+    function setAt(id, value) {
+      const memo = memos.find(item => item.id === id);
+      if (!memo) return;
+      if (!validAt(value)) return;
+      if (memo.at === value) return;
+      memo.at = value;
+      render();
+      void save();
+    }
+
+    function row(memo, completed = false) {
+      const line = element("li", completed ? "done" : "");
+      line.dataset.id = memo.id;
+      if (!completed) {
+        const pin = element("button", "pin");
+        pin.type = "button";
+        pin.innerHTML = PIN;
+        pin.setAttribute("aria-pressed", String(memo.pinned));
+        pin.title = memo.pinned ? "取消置顶" : "置顶";
+        pin.setAttribute("aria-label", `${memo.pinned ? "取消置顶" : "置顶"}“${memo.text}”`);
+        pin.addEventListener("click", () => togglePin(memo.id));
+        line.append(pin);
+      }
+      const check = element("button", "check");
+      check.type = "button";
+      check.innerHTML = CHECK;
+      check.setAttribute("aria-label", completed ? `将“${memo.text}”标记为未完成` : `将“${memo.text}”标记为已完成`);
+      check.setAttribute("aria-pressed", String(completed));
+      check.addEventListener("click", () => toggleDone(memo.id, !completed));
+      const text = element("input", "text");
+      text.value = memo.text;
+      text.maxLength = 500;
+      text.setAttribute("aria-label", "备忘内容");
+      let cancelled = false;
+      text.addEventListener("focus", () => { cancelled = false; });
+      text.addEventListener("keydown", event => {
+        if (event.key === "Enter") { event.preventDefault(); text.blur(); }
+        if (event.key === "Escape") { event.preventDefault(); cancelled = true; text.value = memo.text; text.blur(); }
+      });
+      text.addEventListener("change", () => {
+        if (cancelled) return;
+        const next = text.value.trim();
+        if (next && next !== memo.text) { memo.text = next; void save(); } else text.value = memo.text;
+      });
+      line.append(check, text);
+      if (completed) {
+        if (memo.doneAt) line.append(element("span", "done-at", stampLabel(memo.doneAt)));
+      } else {
+        const at = document.createElement("input");
+        at.className = "at";
+        at.type = "datetime-local";
+        at.value = memo.at;
+        at.setAttribute("aria-label", `修改“${memo.text}”的时间`);
+        at.addEventListener("change", () => {
+          if (validAt(at.value)) setAt(memo.id, at.value);
+          else { at.value = memo.at; say("时间格式不正确，已恢复原时间"); }
+        });
+        line.append(at);
+      }
+      const remove = element("button", "remove");
+      remove.type = "button";
+      remove.innerHTML = CROSS;
+      remove.title = "删除";
+      remove.setAttribute("aria-label", `删除“${memo.text}”`);
+      remove.addEventListener("click", () => changeAll(() => {
+        memos = memos.filter(item => item.id !== memo.id);
+        return `已删除“${memo.text}”`;
+      }));
+      line.append(remove);
+      return line;
+    }
+
+    function section(title, list, weekday = "") {
+      const block = element("section", "group");
+      const head = element("div", "group-head");
+      head.append(element("h2", "", title));
+      if (weekday) head.append(element("span", "", weekday));
+      head.append(element("span", "count", String(list.length)));
+      const ul = document.createElement("ul");
+      ul.setAttribute("aria-label", title);
+      ul.append(...list.map(memo => row(memo)));
+      block.append(head, ul);
+      return block;
+    }
+
+    function render() {
+      const now = new Date();
+      $("today").textContent = todayText();
+      const open = memos.filter(memo => !memo.done);
+      const pinned = open.filter(memo => memo.pinned).sort((a, b) => b.at.localeCompare(a.at));
+      const loose = open.filter(memo => !memo.pinned);
+      const groups = new Map();
+      for (const memo of loose) {
+        const key = memo.at.slice(0, 10);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(memo);
+      }
+      const keys = [...groups.keys()].sort((a, b) => b.localeCompare(a));
+      const done = memos.filter(memo => memo.done).sort((a, b) => (b.doneAt ?? "").localeCompare(a.doneAt ?? ""));
+
+      $("summary").textContent = memos.length ? (open.length ? `${open.length} 条备忘` : "全部完成") : "";
+      $("pinned").replaceChildren(...(pinned.length ? [section("置顶", pinned)] : []));
+      $("groups").replaceChildren(...keys.map(key => {
+        const list = groups.get(key).sort((a, b) => b.at.localeCompare(a.at));
+        return section(dayLabel(key), list, weekdayName(parseKey(key)));
+      }));
+      $("empty").hidden = memos.length > 0;
+      $("empty").textContent = "还没有备忘，记下第一条吧";
+      $("done").replaceChildren(...done.map(memo => row(memo, true)));
+      $("finished-bar").hidden = !done.length;
+      $("finished-count").textContent = `已完成 ${done.length} 条`;
+      if (!done.length) { $("done").hidden = true; $("finished").setAttribute("aria-expanded", "false"); }
+      $("clear-done").hidden = $("done").hidden;
+    }
+
+    $("form").addEventListener("submit", event => {
+      event.preventDefault();
+      const text = $("text").value.trim();
+      if (!text) return;
+      const at = atTouched && validAt($("at").value) ? $("at").value : nowStamp();
+      memos.unshift({ id: crypto.randomUUID(), text, at, pinned: false, done: false, doneAt: null });
+      $("text").value = "";
+      $("at").value = nowStamp();
+      atTouched = false;
+      say("");
+      render();
+      void save();
+      $("text").focus();
+    });
+    $("at").addEventListener("input", () => { atTouched = true; });
+    $("finished").addEventListener("click", () => {
+      const showing = $("done").hidden;
+      $("done").hidden = !showing;
+      $("clear-done").hidden = !showing;
+      $("finished").setAttribute("aria-expanded", String(showing));
+    });
+    $("clear-done").addEventListener("click", () => changeAll(() => {
+      const kept = memos.filter(memo => !memo.done);
+      const cleared = memos.length - kept.length;
+      memos = kept;
+      return cleared && `已清除 ${cleared} 条已完成备忘`;
+    }));
+    $("undo").addEventListener("click", undo);
+    document.addEventListener("keydown", event => {
+      if (!undoMemos || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.key.toLowerCase() !== "z") return;
+      const typing = document.activeElement?.tagName === "INPUT" && document.activeElement.value;
+      if (typing) return;
+      event.preventDefault();
+      undo();
+    });
+    window.addEventListener("focus", () => { if (!memos.length) render(); });
+
+    $("today").textContent = todayText();
+    $("at").value = nowStamp();
+    setInterval(() => {
+      if (!atTouched && document.activeElement !== $("at")) $("at").value = nowStamp();
+    }, 30_000);
+    chalklee.storage.get("memos").then(saved => {
+      memos = Array.isArray(saved) ? saved.filter(memo => memo && typeof memo.text === "string" && memo.text.trim()).map(memo => {
+        const done = Boolean(memo.done);
+        return {
+          id: typeof memo.id === "string" ? memo.id : crypto.randomUUID(),
+          text: memo.text.trim().slice(0, 500),
+          at: validAt(memo.at) ? memo.at : nowStamp(),
+          pinned: Boolean(memo.pinned),
+          done,
+          doneAt: done ? (typeof memo.doneAt === "string" && !Number.isNaN(Date.parse(memo.doneAt)) ? memo.doneAt : new Date().toISOString()) : null
+        };
+      }) : [];
+      for (const id of ["text", "at", "add"]) $(id).disabled = false;
+      render();
+    }, failed);
+  </script>
+</body>
+</html>

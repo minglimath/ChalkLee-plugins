@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>学期周历</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { height: 100%; }
+    body { margin: 0; color: var(--chalklee-text); background: var(--chalklee-surface); font: 13px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    button, input { color: inherit; font: inherit; }
+    button { border: 0; background: transparent; cursor: pointer; }
+    button:disabled, input:disabled { cursor: default; opacity: .5; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--chalklee-accent); outline-offset: 2px; }
+    input[type="date"] { font-variant-numeric: tabular-nums; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; height: 100%; min-height: 560px; }
+    .month, .panel { min-width: 0; min-height: 0; }
+    .month { container-type: inline-size; display: flex; flex-direction: column; border-right: 0.5px solid var(--chalklee-border); }
+    .toolbar { flex: none; display: flex; align-items: center; gap: 8px; padding: 16px 12px 12px 16px; }
+    .toolbar h1 { flex: 1; margin: 0; font-size: 20px; font-weight: 600; line-height: 28px; white-space: nowrap; }
+    .month-actions { display: flex; align-items: center; gap: 4px; }
+    .nav, .today { display: grid; place-items: center; height: 28px; padding: 0; border: 0.5px solid var(--chalklee-border); border-radius: 14px; color: var(--chalklee-muted); background-color: var(--chalklee-background); }
+    .nav { width: 28px; }
+    .today { padding: 0 12px; color: var(--chalklee-text); }
+    .nav:hover, .today:hover { color: var(--chalklee-text); background-image: linear-gradient(var(--chalklee-hover), var(--chalklee-hover)); }
+    .weekdays, .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .with-weeks .weekdays, .with-weeks .grid { grid-template-columns: 52px repeat(7, minmax(0, 1fr)); }
+    .weekdays { flex: none; height: 26px; align-items: center; border-bottom: 0.5px solid var(--chalklee-border); color: var(--chalklee-muted); font-size: 12px; text-align: right; }
+    .weekdays span { padding: 0 6px; }
+    .grid { flex: 1; min-height: 0; grid-template-rows: repeat(6, minmax(68px, 1fr)); }
+    .week, .day { min-width: 0; min-height: 0; border-right: 0.5px solid var(--chalklee-border); border-bottom: 0.5px solid var(--chalklee-border); }
+    .day:nth-last-child(-n+7), .week:nth-last-child(8) { border-bottom-width: 0; }
+    .month:not(.with-weeks) .day:nth-child(7n), .with-weeks .day:nth-child(8n) { border-right-width: 0; }
+    .week { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; background-color: var(--chalklee-background); color: var(--chalklee-muted); font-size: 11px; line-height: 15px; text-align: center; }
+    .week .parity { padding: 0 5px; border-radius: 7px; background: var(--chalklee-hover); font-size: 10px; line-height: 14px; }
+    .week.exam { color: var(--chalklee-danger); }
+    .week.exam .parity { color: var(--chalklee-on-accent); background: var(--chalklee-danger); }
+    .day { display: flex; flex-direction: column; gap: 2px; overflow: hidden; padding: 4px 4px 4px 5px; border-top: 0; border-left: 0; border-radius: 0; text-align: left; }
+    .day.weekend { background-color: var(--chalklee-background); }
+    .day.holiday { background-color: var(--chalklee-background); background-color: color-mix(in srgb, var(--chalklee-accent) 8%, transparent); }
+    .day.exam { background-color: var(--chalklee-background); background-color: color-mix(in srgb, var(--chalklee-danger) 9%, transparent); }
+    .day.makeup { background-color: var(--chalklee-background); background-color: color-mix(in srgb, var(--chalklee-danger) 6%, transparent); }
+    .day.makeup.weekend .date { color: var(--chalklee-text); }
+    .day:hover { background-image: linear-gradient(var(--chalklee-hover), var(--chalklee-hover)); }
+    .day[aria-pressed="true"], .day[aria-pressed="true"]:hover { background: var(--chalklee-selection); }
+    .day:focus-visible { outline-offset: -2px; }
+    .day.outside > * { opacity: .5; }
+    .head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 4px; height: 22px; white-space: nowrap; }
+    .lunar { color: var(--chalklee-muted); font-size: 12px; line-height: 16px; }
+    .lunar.first { box-shadow: 0 1px var(--chalklee-accent); }
+    .date { display: inline-flex; align-items: center; gap: 2px; font-variant-numeric: tabular-nums; }
+    .day.weekend .date { color: var(--chalklee-muted); }
+    .day.current .number { display: grid; place-items: center; min-width: 22px; height: 22px; margin-right: 1px; border-radius: 11px; color: var(--chalklee-on-accent); background: var(--chalklee-accent); font-weight: 600; }
+    .work-tag { padding: 0 4px; border: 0.5px solid var(--chalklee-danger); border-radius: 7px; color: var(--chalklee-danger); font-size: 10px; line-height: 13px; }
+    .chip { flex: none; display: flex; align-items: center; gap: 4px; overflow: hidden; height: 18px; padding: 0 6px 0 4px; border-radius: 9px; background: var(--chalklee-selection); font-size: 11px; line-height: 18px; }
+    .chip::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--chalklee-accent); }
+    .chip.makeup { background: color-mix(in srgb, var(--chalklee-danger) 10%, transparent); }
+    .chip.makeup::before { border: 1.5px solid var(--chalklee-danger); background: transparent; }
+    .chip.exam { background: color-mix(in srgb, var(--chalklee-danger) 12%, transparent); }
+    .chip.exam::before { background: var(--chalklee-danger); }
+    .day[aria-pressed="true"] .chip { background: var(--chalklee-surface); }
+    .chip-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .more { flex: none; overflow: hidden; padding: 0 2px; color: var(--chalklee-muted); font-size: 11px; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+    .panel { display: flex; flex-direction: column; overflow-y: auto; padding: 16px 12px 0; }
+    .panel-header { flex: none; padding: 0 4px; }
+    .panel-header h2 { margin: 0; font-size: 20px; font-weight: 600; line-height: 28px; }
+    .panel-meta { display: flex; align-items: center; gap: 12px; min-height: 20px; margin: 0 0 10px; color: var(--chalklee-muted); font-size: 12px; }
+    .day-ranges { flex: none; display: grid; gap: 2px; max-height: 96px; overflow: auto; margin: 0 0 10px; padding: 0 4px; }
+    .day-range { display: flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 4px; border-radius: 6px; font-size: 12px; }
+    .day-range:hover { background: var(--chalklee-hover); }
+    .day-range .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .day-range .kind { flex: none; color: var(--chalklee-muted); font-size: 11px; }
+    .type-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--chalklee-accent); }
+    .type-dot.makeup { border: 1.5px solid var(--chalklee-danger); background: transparent; }
+    .type-dot.exam { background: var(--chalklee-danger); }
+    .day-empty { margin: 0 4px 10px; color: var(--chalklee-muted); font-size: 12px; line-height: 18px; }
+    .range-head { flex: none; display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 4px; }
+    .range-head h3 { margin: 0; font-size: 13px; font-weight: 600; }
+    .range-head .add { height: 24px; margin-left: auto; padding: 0 8px; border-radius: 6px; color: var(--chalklee-accent); font-size: 12px; }
+    .range-head .add:hover { background: var(--chalklee-hover); }
+    .range-form { flex: none; display: grid; gap: 8px; margin: 6px 4px 8px; padding: 10px; border: 0.5px solid var(--chalklee-border); border-radius: 10px; background: var(--chalklee-background); }
+    .form-title { color: var(--chalklee-muted); font-size: 11px; line-height: 16px; }
+    .range-form input[type="text"] { width: 100%; height: 28px; padding: 0 8px; border: 0.5px solid var(--chalklee-border); border-radius: 6px; outline: 0; background: var(--chalklee-surface); font-size: 12px; }
+    .range-form input[type="text"]::placeholder { color: var(--chalklee-muted); }
+    .range-form input[type="text"]:focus { border-color: var(--chalklee-accent); }
+    .type-segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; height: 28px; padding: 2px; border-radius: 6px; background: var(--chalklee-hover); }
+    .type-segmented button { padding: 0; border-radius: 4px; color: var(--chalklee-muted); font-size: 12px; }
+    .type-segmented button[aria-pressed="true"] { color: var(--chalklee-text); background: var(--chalklee-surface); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+    .range-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .range-dates label { display: grid; gap: 2px; color: var(--chalklee-muted); font-size: 11px; }
+    .range-dates input { width: 100%; height: 28px; padding: 0 5px; border: 0.5px solid var(--chalklee-border); border-radius: 6px; outline: 0; background: var(--chalklee-surface); font-size: 12px; }
+    .range-dates input:focus { border-color: var(--chalklee-accent); }
+    .form-actions { display: flex; justify-content: flex-end; gap: 6px; }
+    .form-actions button { height: 26px; padding: 0 10px; border-radius: 6px; font-size: 12px; }
+    .form-actions .primary { color: var(--chalklee-on-accent); background: var(--chalklee-accent); font-weight: 500; }
+    .form-actions .ghost { color: var(--chalklee-muted); }
+    .form-actions .ghost:hover { color: var(--chalklee-text); background: var(--chalklee-hover); }
+    .message { flex: none; margin: 2px 4px 4px; color: var(--chalklee-muted); font-size: 12px; line-height: 18px; }
+    .message:empty { display: none; }
+    .range-list { flex: 1 1 auto; min-height: 80px; max-height: 280px; overflow: auto; margin: 0 -4px; padding: 0 4px; list-style: none; }
+    .range-item { display: flex; align-items: flex-start; gap: 6px; padding: 6px 4px; border-radius: 8px; }
+    .range-item:hover, .range-item:focus-within { background: var(--chalklee-hover); }
+    .range-info { flex: 1; min-width: 0; display: grid; gap: 1px; }
+    .range-name { overflow: hidden; font-size: 12px; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+    .range-dates-text { color: var(--chalklee-muted); font-size: 11px; line-height: 16px; font-variant-numeric: tabular-nums; }
+    .tag { flex: none; align-self: flex-start; margin-top: 2px; padding: 0 6px; border-radius: 8px; color: var(--chalklee-accent); background: var(--chalklee-selection); font-size: 10px; line-height: 16px; white-space: nowrap; }
+    .tag.makeup, .tag.exam { color: var(--chalklee-danger); background: color-mix(in srgb, var(--chalklee-danger) 10%, transparent); }
+    .icon-button { flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border-radius: 5px; color: var(--chalklee-muted); opacity: 0; }
+    .range-item:hover .icon-button, .range-item:focus-within .icon-button { opacity: 1; }
+    .icon-button:hover { color: var(--chalklee-text); background: var(--chalklee-hover); }
+    .range-empty { flex: 1; display: grid; place-items: center; min-height: 80px; padding: 0 12px; color: var(--chalklee-muted); font-size: 12px; line-height: 18px; text-align: center; }
+    .term { flex: none; display: grid; gap: 6px; margin: 8px -12px 0; padding: 10px 16px 12px; border-top: 0.5px solid var(--chalklee-border); }
+    .term-row { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+    .term-row > span { flex: none; color: var(--chalklee-muted); font-size: 12px; }
+    .term-row.dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .term-row.dates label { display: grid; gap: 2px; color: var(--chalklee-muted); font-size: 11px; }
+    .term-row.dates input { width: 100%; height: 28px; padding: 0 5px; border: 0.5px solid var(--chalklee-border); border-radius: 6px; outline: 0; background: var(--chalklee-surface); font-size: 12px; }
+    .term-row.dates input:focus { border-color: var(--chalklee-accent); }
+    .segmented { flex: 1; display: grid; grid-template-columns: 1fr 1fr; height: 28px; padding: 2px; border-radius: 6px; background: var(--chalklee-hover); }
+    .segmented button { padding: 0; border-radius: 4px; color: var(--chalklee-muted); font-size: 12px; }
+    .segmented button[aria-pressed="true"] { color: var(--chalklee-text); background: var(--chalklee-surface); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+    .term-hint { color: var(--chalklee-muted); font-size: 11px; line-height: 16px; }
+    .toast { position: fixed; left: 50%; bottom: 24px; z-index: 20; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); height: 36px; padding: 0 4px 0 14px; border: 0.5px solid var(--chalklee-border); border-radius: 10px; background: var(--chalklee-surface); box-shadow: 0 10px 28px rgb(0 0 0 / .16), 0 1px 3px rgb(0 0 0 / .08); transform: translateX(-50%); }
+    .toast span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .toast button { flex: none; height: 28px; padding: 0 10px; border-radius: 6px; color: var(--chalklee-accent); font-weight: 500; }
+    .toast button:hover { background: var(--chalklee-hover); }
+    @media (hover: none) { .icon-button { opacity: 1; } }
+    @container (max-width: 840px) { .chip { padding-right: 4px; } }
+    @container (max-width: 480px) { .lunar { display: none; } .head { justify-content: flex-end; } .chip { font-size: 10px; } }
+    @media (max-width: 720px) {
+      html, body { height: auto; }
+      .layout { grid-template-columns: minmax(0, 1fr); height: auto; }
+      .month { border-right: 0; border-bottom: 0.5px solid var(--chalklee-border); }
+      .panel { min-height: 520px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="layout">
+    <section class="month" id="month" aria-label="学期月历">
+      <div class="toolbar">
+        <h1 id="title" aria-live="polite"></h1>
+        <div class="month-actions">
+          <button class="nav" id="previous" type="button" title="上个月" aria-label="上个月"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+          <button class="today" id="today" type="button">今天</button>
+          <button class="nav" id="next" type="button" title="下个月" aria-label="下个月"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+        </div>
+      </div>
+      <div class="weekdays" id="weekdays" aria-hidden="true"></div>
+      <div class="grid" id="grid" aria-label="选择日期"></div>
+    </section>
+    <aside class="panel" aria-label="学期安排">
+      <header class="panel-header">
+        <h2 id="day-title"></h2>
+        <p class="panel-meta"><span id="day-weekday"></span><span id="day-week"></span></p>
+      </header>
+      <div class="day-ranges" id="day-ranges"></div>
+      <div class="range-head">
+        <h3>学期安排</h3>
+        <button class="add" id="add-range" type="button">添加</button>
+      </div>
+      <form class="range-form" id="range-form" hidden>
+        <span class="form-title" id="form-title">添加安排</span>
+        <input id="range-name" type="text" maxlength="30" placeholder="名称，如 国庆节" aria-label="安排名称" autocomplete="off">
+        <div class="type-segmented" role="group" aria-label="类型">
+          <button type="button" data-type="holiday" aria-pressed="true">假期</button>
+          <button type="button" data-type="makeup" aria-pressed="false">调休</button>
+          <button type="button" data-type="exam" aria-pressed="false">考试周</button>
+        </div>
+        <div class="range-dates">
+          <label>开始<input id="range-start" type="date" aria-label="开始日期"></label>
+          <label>结束<input id="range-end" type="date" aria-label="结束日期"></label>
+        </div>
+        <div class="form-actions">
+          <button class="ghost" id="range-cancel" type="button">取消</button>
+          <button class="primary" id="range-save" type="submit">保存</button>
+        </div>
+      </form>
+      <p class="message" id="message" role="status"></p>
+      <ul class="range-list" id="range-list" aria-label="学期安排列表"></ul>
+      <p class="range-empty" id="range-empty" hidden>还没有假期或调休，点“添加”标记一段日期</p>
+      <footer class="term">
+        <div class="term-row dates">
+          <label>学期开始<input id="term-start" type="date" aria-label="学期开始" disabled></label>
+          <label>学期结束<input id="term-end" type="date" aria-label="学期结束" disabled></label>
+        </div>
+        <div class="term-row">
+          <span id="parity-label">第一周</span>
+          <div class="segmented" role="group" aria-labelledby="parity-label">
+            <button id="parity-odd" type="button" aria-pressed="true">单周</button>
+            <button id="parity-even" type="button" aria-pressed="false">双周</button>
+          </div>
+        </div>
+        <div class="term-row">
+          <span id="first-day-label">每周开始</span>
+          <div class="segmented" role="group" aria-labelledby="first-day-label">
+            <button id="start-monday" type="button" aria-pressed="true">周一</button>
+            <button id="start-sunday" type="button" aria-pressed="false">周日</button>
+          </div>
+        </div>
+        <span class="term-hint" id="term-hint">设置学期开始后显示教学周</span>
+      </footer>
+    </aside>
+  </main>
+  <div class="toast" id="toast" role="status" hidden><span id="toast-text"></span><button id="undo" type="button">撤销</button></div>
+  <script>
+    const $ = id => document.getElementById(id);
+    const WEEK_NAMES = ["日", "一", "二", "三", "四", "五", "六"];
+    const HEADER_NAMES = ["一", "二", "三", "四", "五", "六", "日"];
+    const TYPE_LABELS = { holiday: "假期", makeup: "调休", exam: "考试周" };
+    const TYPE_ORDER = { exam: 0, holiday: 1, makeup: 2 };
+    const TYPES = ["holiday", "makeup", "exam"];
+    const CHEVRON = direction => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${direction < 0 ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"}"/></svg>`;
+    const PENCIL = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+    const TRASH = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
+    const DAY_MS = 86_400_000;
+    const WEEKS_SHOWN = 6;
+    const MAX_RANGE_LINES = 2;
+    const UNDO_MS = 6000;
+    const LUNAR = new Intl.DateTimeFormat("zh-CN-u-ca-chinese-nu-latn", { month: "long", day: "numeric" });
+    const LUNAR_TENS = ["初", "十", "廿"];
+    const LUNAR_DIGITS = ["十", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+    const pad = value => String(value).padStart(2, "0");
+    const dateKey = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    const parseKey = key => { const [year, month, day] = key.split("-").map(Number); return new Date(year, month - 1, day); };
+    const validDateKey = key => typeof key === "string" && /^\d{4}-\d{2}-\d{2}$/.test(key) && dateKey(parseKey(key)) === key;
+    const dayNumber = date => Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY_MS);
+    const addDays = (date, days) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+    const inMonth = (year, month, day) => new Date(year, month, Math.min(day, new Date(year, month + 1, 0).getDate()));
+    const element = (tag, className, textContent = "") => Object.assign(document.createElement(tag), { className, textContent });
+    const weekdayName = date => `周${WEEK_NAMES[date.getDay()]}`;
+    const todayKey = dateKey(new Date());
+    let settings = { termStart: null, termEnd: null, firstDay: 1, firstParity: "odd" };
+    let ranges = [];
+    let shown = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    let selected = todayKey;
+    let formType = "holiday";
+    let editingId = null;
+    let undoRanges = null;
+    let undoTimer = null;
+
+    const say = text => { $("message").textContent = text; };
+    const failed = error => say(error.message);
+    const weekStartOf = date => addDays(date, -((date.getDay() - settings.firstDay + 7) % 7));
+    const orderedWeekdays = () => settings.firstDay ? HEADER_NAMES : ["日", ...HEADER_NAMES.slice(0, 6)];
+    const inTerm = key => (!settings.termStart || key >= settings.termStart) && (!settings.termEnd || key <= settings.termEnd);
+
+    function teachingWeek(date) {
+      if (!settings.termStart) return null;
+      const week = Math.floor((dayNumber(weekStartOf(date)) - dayNumber(weekStartOf(parseKey(settings.termStart)))) / 7) + 1;
+      return week >= 1 ? week : null;
+    }
+
+    function parityOf(week) {
+      const odd = (week % 2 === 1) === (settings.firstParity === "odd");
+      return odd ? "单" : "双";
+    }
+
+    function totalWeeks() {
+      if (!settings.termStart || !settings.termEnd) return null;
+      return Math.floor((dayNumber(weekStartOf(parseKey(settings.termEnd))) - dayNumber(weekStartOf(parseKey(settings.termStart)))) / 7) + 1;
+    }
+
+    function rangesOn(key) {
+      return ranges.filter(range => range.start <= key && key <= range.end)
+        .sort((a, b) => TYPE_ORDER[a.type] - TYPE_ORDER[b.type] || a.name.localeCompare(b.name));
+    }
+
+    function dayType(key) {
+      if (ranges.some(range => range.type === "exam" && range.start <= key && key <= range.end)) return "exam";
+      if (ranges.some(range => range.type === "holiday" && range.start <= key && key <= range.end)) return "holiday";
+      if (ranges.some(range => range.type === "makeup" && range.start <= key && key <= range.end)) return "makeup";
+      return "";
+    }
+
+    function weekHasExam(date) {
+      const end = dateKey(addDays(date, 6));
+      return ranges.some(range => range.type === "exam" && range.start <= end && range.end >= dateKey(date));
+    }
+
+    function lunarDay(day) {
+      if (day === 10) return "初十";
+      if (day === 20) return "二十";
+      if (day === 30) return "三十";
+      return LUNAR_TENS[Math.floor(day / 10)] + LUNAR_DIGITS[day % 10];
+    }
+
+    function lunarOf(date) {
+      const parts = Object.fromEntries(LUNAR.formatToParts(date).map(part => [part.type, part.value]));
+      const day = Number(parts.day);
+      return { first: day === 1, text: day === 1 ? parts.month.replace("十一月", "冬月").replace("十二月", "腊月") : lunarDay(day) };
+    }
+
+    function rangeText(range) {
+      const start = parseKey(range.start), end = parseKey(range.end);
+      const year = start.getFullYear() === new Date().getFullYear() ? "" : `${start.getFullYear()} 年 `;
+      const startText = `${year}${start.getMonth() + 1} 月 ${start.getDate()} 日`;
+      if (range.start === range.end) return startText;
+      const endYear = end.getFullYear() !== start.getFullYear() ? `${end.getFullYear()} 年 ` : "";
+      return `${startText} – ${endYear}${end.getMonth() + 1} 月 ${end.getDate()} 日`;
+    }
+
+    function persist() {
+      return chalklee.storage.set("semester", { ...settings, ranges }).then(() => say(""), failed);
+    }
+
+    function save() { dismissUndo(); return persist(); }
+
+    function offerUndo(message, before) {
+      undoRanges = before;
+      $("toast-text").textContent = message;
+      $("toast").hidden = false;
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(dismissUndo, UNDO_MS);
+    }
+
+    function dismissUndo() {
+      undoRanges = null;
+      clearTimeout(undoTimer);
+      $("toast").hidden = true;
+    }
+
+    function undo() {
+      if (!undoRanges) return;
+      ranges = undoRanges;
+      render();
+      void persist();
+    }
+
+    function steppedDate(key, date) {
+      const days = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[key];
+      if (days) return addDays(date, days);
+      if (key === "PageUp" || key === "PageDown") return inMonth(date.getFullYear(), date.getMonth() + (key === "PageUp" ? -1 : 1), date.getDate());
+      if (key !== "Home" && key !== "End") return null;
+      return addDays(weekStartOf(date), key === "End" ? 6 : 0);
+    }
+
+    function selectDate(date, focus = false) {
+      selected = dateKey(date);
+      shown = new Date(date.getFullYear(), date.getMonth(), 1);
+      render();
+      if (focus) document.querySelector(`.day[data-date="${selected}"]`)?.focus();
+    }
+
+    function changeMonth(offset) {
+      selectDate(inMonth(shown.getFullYear(), shown.getMonth() + offset, parseKey(selected).getDate()));
+    }
+
+    function renderGrid() {
+      $("title").textContent = `${shown.getFullYear()} 年 ${shown.getMonth() + 1} 月`;
+      $("month").classList.toggle("with-weeks", Boolean(settings.termStart));
+      const names = [...(settings.termStart ? ["周次"] : []), ...orderedWeekdays().map(name => `周${name}`)];
+      $("weekdays").replaceChildren(...names.map(name => element("span", "", name)));
+      const first = weekStartOf(new Date(shown.getFullYear(), shown.getMonth(), 1)), cells = [];
+      for (let index = 0; index < WEEKS_SHOWN * 7; index++) {
+        const date = addDays(first, index), key = dateKey(date);
+        if (settings.termStart && index % 7 === 0) {
+          const inThisTerm = !settings.termEnd || key <= settings.termEnd;
+          const week = inThisTerm ? teachingWeek(date) : null;
+          const cell = element("span", `week${week && weekHasExam(date) ? " exam" : ""}`);
+          if (week) cell.append(element("span", "week-num", `第${week}周`), element("span", "parity", parityOf(week)));
+          cells.push(cell);
+        }
+        const list = rangesOn(key), type = dayType(key);
+        const cell = document.createElement("button");
+        cell.type = "button";
+        const classes = ["day"];
+        if (date.getMonth() !== shown.getMonth()) classes.push("outside");
+        if (key === todayKey) classes.push("current");
+        if (date.getDay() % 6 === 0) classes.push("weekend");
+        if (type) classes.push(type);
+        cell.className = classes.join(" ");
+        cell.dataset.date = key;
+        cell.setAttribute("aria-pressed", String(key === selected));
+        const week = teachingWeek(date);
+        const weekText = week ? `，第 ${week} 教学周${parityOf(week)}` : "";
+        const rangeTexts = list.map(range => `${TYPE_LABELS[range.type]}${range.name}`).join("、");
+        cell.setAttribute("aria-label", `${date.getFullYear()} 年 ${date.getMonth() + 1} 月 ${date.getDate()} 日${weekText}${rangeTexts ? `，${rangeTexts}` : ""}`);
+        const lunar = lunarOf(date);
+        const head = element("span", "head");
+        head.append(element("span", `lunar${lunar.first ? " first" : ""}`, lunar.text));
+        const dateSpan = element("span", "date");
+        if (date.getDate() === 1) dateSpan.append(`${date.getMonth() + 1}月`);
+        dateSpan.append(element("span", "number", date.getDate()), "日");
+        if (type === "makeup") dateSpan.append(element("span", "work-tag", "班"));
+        head.append(dateSpan);
+        cell.append(head);
+        const lines = list.length > MAX_RANGE_LINES ? MAX_RANGE_LINES - 1 : MAX_RANGE_LINES;
+        for (const range of list.slice(0, lines)) {
+          const chip = element("span", `chip ${range.type}`);
+          chip.title = `${TYPE_LABELS[range.type]}：${range.name}（${rangeText(range)}）`;
+          chip.append(element("span", "chip-text", range.name));
+          cell.append(chip);
+        }
+        if (list.length > lines) cell.append(element("span", "more", `还有 ${list.length - lines} 项`));
+        cell.addEventListener("click", () => selectDate(date, true));
+        cell.addEventListener("keydown", event => {
+          const next = steppedDate(event.key, date);
+          if (!next) return;
+          event.preventDefault();
+          selectDate(next, true);
+        });
+        cells.push(cell);
+      }
+      $("grid").replaceChildren(...cells);
+    }
+
+    function renderDay() {
+      const date = parseKey(selected), week = teachingWeek(date);
+      $("day-title").textContent = `${date.getMonth() + 1} 月 ${date.getDate()} 日`;
+      $("day-weekday").textContent = `${weekdayName(date)}${selected === todayKey ? "，今天" : ""}`;
+      let weekText = "";
+      if (settings.termEnd && selected > settings.termEnd) weekText = "学期后";
+      else if (week) weekText = `第 ${week} 教学周 · ${parityOf(week)}周`;
+      else if (settings.termStart && selected < settings.termStart) weekText = "学期前";
+      $("day-week").textContent = weekText;
+      $("day-week").hidden = !weekText;
+      const list = rangesOn(selected);
+      if (!list.length) {
+        $("day-ranges").replaceChildren(element("p", "day-empty", "这一天没有假期、调休或考试"));
+        return;
+      }
+      $("day-ranges").replaceChildren(...list.map(range => {
+        const line = element("div", "day-range");
+        line.title = rangeText(range);
+        line.append(element("span", `type-dot ${range.type}`), element("span", "name", range.name), element("span", "kind", TYPE_LABELS[range.type]));
+        return line;
+      }));
+    }
+
+    function termHint() {
+      if (!settings.termStart) return "设置学期开始后显示教学周";
+      const total = totalWeeks(), today = dateKey(new Date());
+      if (today < settings.termStart) return `学期还没开始${total ? `，共 ${total} 教学周` : ""}`;
+      if (settings.termEnd && today > settings.termEnd) return `学期已结束${total ? `，共 ${total} 教学周` : ""}`;
+      const week = teachingWeek(new Date());
+      if (!week) return total ? `共 ${total} 教学周` : "";
+      return `本周第 ${week} 教学周（${parityOf(week)}周）${total ? `，共 ${total} 周` : ""}`;
+    }
+
+    function renderSettings() {
+      $("term-start").value = settings.termStart ?? "";
+      $("term-end").value = settings.termEnd ?? "";
+      $("parity-odd").setAttribute("aria-pressed", String(settings.firstParity === "odd"));
+      $("parity-even").setAttribute("aria-pressed", String(settings.firstParity === "even"));
+      $("start-monday").setAttribute("aria-pressed", String(settings.firstDay === 1));
+      $("start-sunday").setAttribute("aria-pressed", String(settings.firstDay === 0));
+      $("term-hint").textContent = termHint();
+    }
+
+    function renderRanges() {
+      $("range-list").replaceChildren(...[...ranges].sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end)).map(range => {
+        const item = document.createElement("li");
+        item.className = "range-item";
+        item.dataset.id = range.id;
+        const info = element("div", "range-info");
+        info.append(element("span", "range-name", range.name), element("span", "range-dates-text", rangeText(range)));
+        const tag = element("span", `tag ${range.type}`, TYPE_LABELS[range.type]);
+        const edit = element("button", "icon-button");
+        edit.type = "button";
+        edit.innerHTML = PENCIL;
+        edit.title = "修改";
+        edit.setAttribute("aria-label", `修改“${range.name}”`);
+        edit.addEventListener("click", () => openForm(range));
+        const remove = element("button", "icon-button");
+        remove.type = "button";
+        remove.innerHTML = TRASH;
+        remove.title = "删除";
+        remove.setAttribute("aria-label", `删除“${range.name}”`);
+        remove.addEventListener("click", () => deleteRange(range));
+        item.append(tag, info, edit, remove);
+        return item;
+      }));
+      $("range-empty").hidden = ranges.length > 0;
+      $("range-list").hidden = ranges.length === 0;
+    }
+
+    function render() {
+      renderGrid();
+      renderDay();
+      renderSettings();
+      renderRanges();
+    }
+
+    function renderForm() {
+      $("form-title").textContent = editingId ? "修改安排" : "添加安排";
+      $("range-save").textContent = editingId ? "保存修改" : "保存";
+      for (const button of document.querySelectorAll(".type-segmented button")) {
+        button.setAttribute("aria-pressed", String(button.dataset.type === formType));
+      }
+    }
+
+    function openForm(range) {
+      editingId = range?.id ?? null;
+      formType = range?.type ?? "holiday";
+      $("range-name").value = range?.name ?? "";
+      $("range-start").value = range?.start ?? selected;
+      $("range-end").value = range?.end ?? selected;
+      $("range-form").hidden = false;
+      renderForm();
+      $("range-name").focus();
+      $("range-form").scrollIntoView?.({ block: "nearest" });
+    }
+
+    function closeForm() {
+      $("range-form").hidden = true;
+      editingId = null;
+      formType = "holiday";
+      $("range-name").value = "";
+      renderForm();
+    }
+
+    function deleteRange(range) {
+      if (editingId === range.id) closeForm();
+      const before = structuredClone(ranges);
+      ranges = ranges.filter(item => item.id !== range.id);
+      render();
+      void persist();
+      offerUndo(`已删除“${range.name}”`, before);
+    }
+
+    $("previous").addEventListener("click", () => changeMonth(-1));
+    $("next").addEventListener("click", () => changeMonth(1));
+    $("today").addEventListener("click", () => selectDate(new Date()));
+    $("add-range").addEventListener("click", () => {
+      if ($("range-form").hidden) openForm(null);
+      else $("range-name").focus();
+    });
+    $("range-cancel").addEventListener("click", () => { closeForm(); say(""); });
+    $("range-start").addEventListener("change", () => {
+      const start = $("range-start").value, end = $("range-end").value;
+      if (validDateKey(start) && (!validDateKey(end) || end < start)) $("range-end").value = start;
+    });
+    for (const button of document.querySelectorAll(".type-segmented button")) {
+      button.addEventListener("click", () => { formType = button.dataset.type; renderForm(); });
+    }
+    $("range-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const name = $("range-name").value.trim();
+      const start = $("range-start").value, end = $("range-end").value || start;
+      if (!name) { say("请填写安排的名称"); $("range-name").focus(); return; }
+      if (!validDateKey(start) || !validDateKey(end)) { say("请选择开始和结束日期"); return; }
+      if (end < start) { say("结束日期不能早于开始日期"); return; }
+      if (editingId) {
+        const range = ranges.find(item => item.id === editingId);
+        if (range) Object.assign(range, { name, type: formType, start, end });
+      } else {
+        ranges.push({ id: crypto.randomUUID(), name, type: formType, start, end });
+      }
+      closeForm();
+      say("");
+      selectDate(parseKey(start));
+      void save();
+    });
+    $("term-start").addEventListener("change", () => {
+      const value = validDateKey($("term-start").value) ? $("term-start").value : null;
+      settings.termStart = value;
+      if (!value) settings.termEnd = null;
+      if (settings.termEnd && settings.termEnd < settings.termStart) settings.termEnd = settings.termStart;
+      render();
+      void save();
+    });
+    $("term-end").addEventListener("change", () => {
+      const value = validDateKey($("term-end").value) ? $("term-end").value : null;
+      if (!settings.termStart) {
+        settings.termEnd = null;
+        say("请先设置学期开始");
+      } else if (value && value < settings.termStart) {
+        settings.termEnd = settings.termStart;
+        say("结束日期已调整为学期开始");
+      } else {
+        settings.termEnd = value;
+        if (value) say("");
+      }
+      render();
+      void save();
+    });
+    $("parity-odd").addEventListener("click", () => { settings.firstParity = "odd"; render(); void save(); });
+    $("parity-even").addEventListener("click", () => { settings.firstParity = "even"; render(); void save(); });
+    $("start-monday").addEventListener("click", () => { settings.firstDay = 1; render(); void save(); });
+    $("start-sunday").addEventListener("click", () => { settings.firstDay = 0; render(); void save(); });
+    $("undo").addEventListener("click", undo);
+    document.addEventListener("keydown", event => {
+      if (!undoRanges || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.key.toLowerCase() !== "z") return;
+      const typing = document.activeElement?.tagName === "INPUT" && document.activeElement.value;
+      if (typing) return;
+      event.preventDefault();
+      undo();
+    });
+
+    render();
+    chalklee.storage.get("semester").then(saved => {
+      const data = saved && typeof saved === "object" ? saved : {};
+      settings = {
+        termStart: validDateKey(data.termStart) ? data.termStart : null,
+        termEnd: validDateKey(data.termEnd) ? data.termEnd : null,
+        firstDay: data.firstDay === 0 ? 0 : 1,
+        firstParity: data.firstParity === "even" ? "even" : "odd"
+      };
+      if (settings.termStart && settings.termEnd && settings.termEnd < settings.termStart) settings.termEnd = null;
+      ranges = Array.isArray(data.ranges) ? data.ranges.filter(range => range && typeof range.name === "string" && range.name.trim()
+        && TYPES.includes(range.type) && validDateKey(range.start) && validDateKey(range.end) && range.end >= range.start).map(range => ({
+          id: typeof range.id === "string" ? range.id : crypto.randomUUID(),
+          name: range.name.trim().slice(0, 30),
+          type: range.type,
+          start: range.start,
+          end: range.end
+        })) : [];
+      for (const id of ["term-start", "term-end"]) $(id).disabled = false;
+      render();
+    }, failed);
+  </script>
+</body>
+</html>

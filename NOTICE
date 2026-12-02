@@ -1,0 +1,8 @@
+ChalkLee plugins
+Copyright (c) 2026 minglimath
+
+The memo and semester calendar plugins are based on ChalkLee's built-in todo and calendar plugins:
+Copyright (c) 2026 seven0x16
+Licensed under the MIT License.
+
+The class manager plugin is original work. Parts of its interface and interaction follow the same built-in plugins.

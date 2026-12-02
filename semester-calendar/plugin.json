@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/seven0x16/chalklee/main/docs/plugin-manifest.schema.json",
+  "id": "minglimath.semester-calendar",
+  "publisher": "minglimath",
+  "name": "学期周历",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "summary": "按月查看教学周、单双周、假期调休和考试周",
+  "author": "青山",
+  "license": "MIT",
+  "entry": "index.html",
+  "permissions": []
+}
