@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markdown 转 Word</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--chalklee-background);
+    color: var(--chalklee-text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 13px;
+    overflow: hidden;
+  }
+  .app { display: flex; flex-direction: column; height: 100%; }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    background: var(--chalklee-surface);
+    border-bottom: 1px solid var(--chalklee-border);
+  }
+  .titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .titles strong { font-size: 14px; font-weight: 600; }
+  .sub { font-size: 11px; color: var(--chalklee-muted); }
+  .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto; }
+  .check {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--chalklee-muted);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+  .check input { margin: 0; accent-color: var(--chalklee-accent); cursor: pointer; }
+  .select-wrap { position: relative; display: inline-flex; align-items: center; }
+  .select-wrap select { padding-right: 22px; }
+  .chev {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 9px;
+    line-height: 1;
+    color: var(--chalklee-muted);
+    pointer-events: none;
+  }
+  select {
+    font: inherit;
+    font-size: 12px;
+    padding: 5px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--chalklee-border);
+    background: var(--chalklee-background);
+    color: var(--chalklee-text);
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .btn {
+    font: inherit;
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--chalklee-border);
+    background: var(--chalklee-background);
+    color: var(--chalklee-text);
+    cursor: pointer;
+    white-space: nowrap;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .btn:hover { background: var(--chalklee-hover); }
+  .btn.primary {
+    font-weight: 600;
+    border-color: var(--chalklee-accent);
+    background: var(--chalklee-accent);
+    color: var(--chalklee-on-accent);
+  }
+  .btn.primary:hover { background: var(--chalklee-accent); opacity: 0.9; }
+  .btn:focus-visible, select:focus-visible, .check input:focus-visible { outline: 2px solid var(--chalklee-accent); outline-offset: 1px; }
+
+  .cols { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }
+  .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .pane + .pane { border-left: 1px solid var(--chalklee-border); }
+  .pane-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 14px;
+    font-size: 11px;
+    color: var(--chalklee-muted);
+    background: var(--chalklee-surface);
+    border-bottom: 1px solid var(--chalklee-border);
+  }
+
+  textarea {
+    flex: 1;
+    width: 100%;
+    padding: 14px 16px;
+    border: 0;
+    outline: none;
+    resize: none;
+    background: var(--chalklee-background);
+    color: var(--chalklee-text);
+    font-family: ui-monospace, "SF Mono", Consolas, "Courier New", monospace;
+    font-size: 12.5px;
+    line-height: 1.7;
+    tab-size: 2;
+  }
+  textarea::placeholder { color: var(--chalklee-muted); }
+  textarea::selection, .preview ::selection { background: var(--chalklee-selection); }
+
+  .preview {
+    flex: 1;
+    overflow: auto;
+    padding: 16px 20px 48px;
+    background: var(--chalklee-surface);
+    font-size: 13.5px;
+    line-height: 1.75;
+    word-wrap: break-word;
+  }
+  .preview p { margin: 0 0 10px; }
+  .preview h1, .preview h2, .preview h3, .preview h4, .preview h5, .preview h6 {
+    margin: 18px 0 8px;
+    line-height: 1.4;
+    font-weight: 600;
+  }
+  .preview h1 { font-size: 1.5em; }
+  .preview h2 { font-size: 1.3em; }
+  .preview h3 { font-size: 1.15em; }
+  .preview h4, .preview h5, .preview h6 { font-size: 1em; }
+  .preview ul, .preview ol { margin: 0 0 10px; padding-left: 22px; }
+  .preview li { margin: 2px 0; }
+  .preview blockquote { margin: 8px 0; }
+  .preview table { border-collapse: collapse; margin: 8px 0 12px; font-size: 0.95em; }
+  .preview table td { border-color: var(--chalklee-border) !important; }
+  .preview pre {
+    margin: 8px 0 12px;
+    padding: 8px 10px;
+    overflow-x: auto;
+    border: 1px solid var(--chalklee-border) !important;
+    border-radius: 6px;
+    background: var(--chalklee-hover) !important;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .preview code { font-family: ui-monospace, Consolas, monospace; font-size: 0.92em; }
+  .preview math { font-size: 1.02em; }
+  .preview math[display="block"] { display: block; margin: 6px auto; }
+  .preview strong { font-weight: 600; }
+
+  .empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 20px;
+    color: var(--chalklee-muted);
+    font-size: 12px;
+    line-height: 2;
+    text-align: center;
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    z-index: 9;
+    max-width: 80%;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: var(--chalklee-text);
+    color: var(--chalklee-surface);
+    font-size: 12px;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-50%) translateY(6px);
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); }
+  .toast.error { background: var(--chalklee-danger); color: #ffffff; }
+
+  @media (max-width: 760px) {
+    .cols { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+    .pane + .pane { border-left: 0; border-top: 1px solid var(--chalklee-border); }
+    .sub { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header class="bar">
+      <div class="titles">
+        <strong>Markdown 转 Word</strong>
+        <span class="sub">粘贴 → 预览 → 复制，去 Word 里 Ctrl+V 就是排好的正文</span>
+      </div>
+      <div class="controls">
+        <label class="check"><input type="checkbox" id="structure" checked> 保留结构</label>
+        <label class="check"><input type="checkbox" id="autoCopy" checked> 粘贴即复制</label>
+        <span class="select-wrap">
+          <select id="math" title="公式的处理方式">
+            <option value="mathml">公式转 MathML</option>
+            <option value="latex">公式留 LaTeX</option>
+          </select>
+          <span class="chev" aria-hidden="true">▾</span>
+        </span>
+        <button type="button" id="sampleBtn" class="btn">示例</button>
+        <button type="button" id="clearBtn" class="btn">清空</button>
+        <button type="button" id="copyBtn" class="btn primary">复制</button>
+      </div>
+    </header>
+    <main class="cols">
+      <section class="pane">
+        <div class="pane-head"><span>Markdown</span><span id="count">0 字</span></div>
+        <textarea id="input" spellcheck="false" placeholder="把 AI 给的 Markdown 粘进来……"></textarea>
+      </section>
+      <section class="pane">
+        <div class="pane-head"><span>预览（复制出去的样子）</span></div>
+        <div id="preview" class="preview"></div>
+      </section>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="render.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

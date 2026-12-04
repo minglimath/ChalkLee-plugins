@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/seven0x16/chalklee/main/docs/plugin-manifest.schema.json",
+  "id": "minglimath.md2edu",
+  "publisher": "minglimath",
+  "name": "Markdown 转 Word",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "summary": "粘贴 Markdown，一键复制成 Word 可用的富文本，公式转成 MathML",
+  "author": "青山",
+  "license": "MIT",
+  "entry": "index.html",
+  "permissions": []
+}
