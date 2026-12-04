@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>素材库</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--chalklee-background);
+    color: var(--chalklee-text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 13px;
+    overflow: hidden;
+  }
+  .app { display: flex; flex-direction: column; height: 100%; --accent: #f97316; --accent-soft: rgba(249, 115, 22, 0.14); }
+
+  /* ---------- 顶部：库切换 ---------- */
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    background: var(--chalklee-surface);
+    border-bottom: 1px solid var(--chalklee-border);
+  }
+  .tabs { display: flex; gap: 4px; padding: 3px; border-radius: 9px; background: var(--chalklee-background); border: 1px solid var(--chalklee-border); }
+  .tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--chalklee-muted);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+    white-space: nowrap;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .tab:hover { color: var(--chalklee-text); background: var(--chalklee-hover); }
+  .tab[aria-selected="true"] { background: var(--accent); color: #ffffff; font-weight: 600; }
+  .tab .tab-count { font-size: 11px; opacity: 0.75; font-weight: 400; }
+  .tab .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+
+  .tagline { font-size: 11.5px; color: var(--chalklee-muted); }
+  .actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .btn {
+    font: inherit;
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--chalklee-border);
+    background: var(--chalklee-background);
+    color: var(--chalklee-text);
+    cursor: pointer;
+    white-space: nowrap;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .btn:hover { background: var(--chalklee-hover); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; font-weight: 600; }
+  .btn.primary:hover { opacity: 0.9; }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--chalklee-muted); }
+  .btn.ghost:hover { color: var(--chalklee-text); background: var(--chalklee-hover); }
+  .btn.danger { color: var(--chalklee-danger); }
+  .btn:focus-visible, .tab:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  /* ---------- 筛选条 ---------- */
+  .filters {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--chalklee-border);
+    background: var(--chalklee-surface);
+  }
+  .filter-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .search {
+    flex: 1 1 220px;
+    min-width: 160px;
+    padding: 7px 11px;
+    border-radius: 7px;
+    border: 1px solid var(--chalklee-border);
+    background: var(--chalklee-background);
+    color: var(--chalklee-text);
+    font: inherit;
+    font-size: 12.5px;
+    outline: none;
+  }
+  .search::placeholder { color: var(--chalklee-muted); }
+  .chip-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .chip-label { font-size: 11px; color: var(--chalklee-muted); margin-right: 2px; }
+  .chip {
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--chalklee-border);
+    background: var(--chalklee-background);
+    color: var(--chalklee-muted);
+    font: inherit;
+    font-size: 11.5px;
+    cursor: pointer;
+    white-space: nowrap;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .chip:hover { color: var(--chalklee-text); background: var(--chalklee-hover); }
+  .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--chalklee-text); font-weight: 600; }
+  .chip .n { opacity: 0.6; margin-left: 4px; }
+  select.sort {
+    padding: 5px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--chalklee-border);
+    background: var(--chalklee-background);
+    color: var(--chalklee-text);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  /* ---------- 列表 ---------- */
+  .list-wrap { flex: 1; overflow: auto; padding: 14px; }
+  .count-line { margin: 0 0 10px; font-size: 11.5px; color: var(--chalklee-muted); }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 13px;
+    border: 1px solid var(--chalklee-border);
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+    background: var(--chalklee-surface);
+  }
+  .card-head { display: flex; align-items: flex-start; gap: 8px; }
+  .card-title { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.45; flex: 1; word-break: break-word; }
+  .star {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--chalklee-muted);
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .star:hover { background: var(--chalklee-hover); }
+  .star[aria-pressed="true"] { color: #eab308; }
+  .badges { display: flex; gap: 5px; flex-wrap: wrap; }
+  .badge {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--chalklee-text);
+    font-size: 11px;
+    line-height: 1.7;
+  }
+  .badge.plain { background: var(--chalklee-hover); color: var(--chalklee-muted); }
+  .card-body {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--chalklee-text);
+    white-space: pre-wrap;
+    word-break: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .card-body.open { -webkit-line-clamp: unset; display: block; }
+  .card-links { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+  .card-links li { font-size: 11.5px; color: var(--chalklee-muted); word-break: break-all; }
+  .card-foot { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 2px; }
+  .used { font-size: 11px; color: var(--chalklee-muted); margin-right: auto; }
+  .card-foot .btn { padding: 4px 10px; }
+
+  .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 60px 20px;
+    color: var(--chalklee-muted);
+    font-size: 12.5px;
+    text-align: center;
+    line-height: 1.9;
+  }
+  .empty .big { font-size: 26px; }
+
+  /* ---------- 弹层 ---------- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.38);
+  }
+  .dialog {
+    width: 100%;
+    max-width: 520px;
+    max-height: 86vh;
+    overflow: auto;
+    padding: 18px 20px;
+    border-radius: 12px;
+    border: 1px solid var(--chalklee-border);
+    background: var(--chalklee-surface);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.24);
+  }
+  .dialog h2 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+  .dialog .sub { margin: 0 0 14px; font-size: 11.5px; color: var(--chalklee-muted); }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; margin-bottom: 4px; font-size: 11.5px; color: var(--chalklee-muted); }
+  .field input, .field textarea, .field select {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--chalklee-border);
+    background: var(--chalklee-background);
+    color: var(--chalklee-text);
+    font: inherit;
+    font-size: 12.5px;
+    outline: none;
+    resize: vertical;
+  }
+  .field textarea { line-height: 1.7; }
+  .field .hint { margin: 4px 0 0; font-size: 11px; color: var(--chalklee-muted); }
+  .dialog-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .radio-line { display: flex; align-items: center; gap: 8px; font-size: 12.5px; padding: 5px 0; cursor: pointer; }
+  .radio-line input { accent-color: var(--accent); }
+
+  /* ---------- 提示条 ---------- */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 82%;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: var(--chalklee-text);
+    color: var(--chalklee-surface);
+    font-size: 12px;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-50%) translateY(6px);
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+  }
+  .toast.show { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); }
+  .toast.error { background: var(--chalklee-danger); color: #ffffff; }
+  .toast button {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  @media (max-width: 620px) {
+    .tagline { display: none; }
+    .list { grid-template-columns: minmax(0, 1fr); }
+    .bar, .filters { padding-left: 10px; padding-right: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="bar">
+    <div class="tabs" id="tabs" role="tablist" aria-label="切换库"></div>
+    <span class="tagline" id="tagline"></span>
+    <div class="actions">
+      <button type="button" class="btn" id="importBtn">导入</button>
+      <button type="button" class="btn" id="exportBtn">导出</button>
+      <button type="button" class="btn primary" id="addBtn">新增</button>
+    </div>
+  </header>
+
+  <section class="filters">
+    <div class="filter-row">
+      <input type="search" id="search" class="search" placeholder="搜索标题、内容、标签或链接…">
+      <select class="sort" id="sort" aria-label="排序">
+        <option value="updated">最近更新</option>
+        <option value="used">用得最多</option>
+        <option value="recentUsed">最近用过</option>
+        <option value="title">按标题</option>
+      </select>
+    </div>
+    <div class="filter-row" id="categoryRow">
+      <span class="chip-label">场景</span>
+      <div class="chip-row" id="categories"></div>
+    </div>
+    <div class="filter-row" id="tagRow">
+      <span class="chip-label">标签</span>
+      <div class="chip-row" id="tags"></div>
+    </div>
+  </section>
+
+  <div class="list-wrap">
+    <p class="count-line" id="count"></p>
+    <div class="list" id="list"></div>
+    <div class="empty" id="empty" hidden>
+      <span id="emptyText"></span>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="editorOverlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+    <h2 id="editorTitle">新增</h2>
+    <p class="sub" id="editorSub"></p>
+    <div id="formFields"></div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" id="editorCancel">取消</button>
+      <button type="button" class="btn primary" id="editorSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="importOverlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+    <h2 id="importTitle">导入 Markdown</h2>
+    <p class="sub">以 <code>## 标题</code> 分行，标题下面是内容，<code>---</code> 可作为分隔。</p>
+    <div class="field">
+      <label for="importFile">选择 .md 文件</label>
+      <input type="file" id="importFile" accept=".md,.markdown,.txt,text/markdown">
+    </div>
+    <div class="field">
+      <label for="importText">或者直接粘贴</label>
+      <textarea id="importText" rows="8" placeholder="## 试听后 - 我要再考虑一下&#10;当然要考虑清楚，我可以多问一句……"></textarea>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" id="importCancel">取消</button>
+      <button type="button" class="btn primary" id="importDo">导入</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="exportOverlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+    <h2 id="exportTitle">导出 Markdown</h2>
+    <p class="sub" id="exportSub"></p>
+    <label class="radio-line"><input type="radio" name="exportScope" value="filtered" checked> 当前筛选</label>
+    <label class="radio-line"><input type="radio" name="exportScope" value="all"> 这个库的全部</label>
+    <div class="dialog-foot">
+      <button type="button" class="btn" id="exportCancel">取消</button>
+      <button type="button" class="btn" id="exportFile">存成 .md</button>
+      <button type="button" class="btn primary" id="exportCopy">复制到剪贴板</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span><button type="button" id="toastAction" hidden></button></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

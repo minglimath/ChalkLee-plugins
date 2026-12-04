@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/seven0x16/chalklee/main/docs/plugin-manifest.schema.json",
+  "id": "minglimath.library",
+  "publisher": "minglimath",
+  "name": "素材库",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "summary": "话术、妙招、灵感、资料清单，四个库共用一套搜索、收藏和复制",
+  "author": "青山",
+  "license": "MIT",
+  "entry": "index.html",
+  "permissions": []
+}

@@ -8,3 +8,5 @@ Licensed under the MIT License.
 The class manager plugin is original work. Parts of its interface and interaction follow the same built-in plugins.
 
 The Markdown to Word plugin bundles no third-party code: its Markdown renderer and LaTeX to MathML converter are written for this repository, so the plugin works without network access.
+
+The library plugin is a rewrite of four single-page tools by the same author (teaching scripts, life tips, ideas, material lists); the prompt collection plugin is likewise ported from the author's own single-page tool. Their original pages loaded Vue, Tailwind and daisyUI from CDNs; none of those libraries are included here, and all interface code in the plugins was written for this repository.
